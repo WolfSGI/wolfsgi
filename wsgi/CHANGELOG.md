@@ -30,6 +30,10 @@ the resolvers and the parsers are in
 
 - `request.context` is renamed `request.services`.
 - `with request(registry)` is replaced by `with request.bind(registry)`.
+- `request.bind` doesn't register `Request`, `Cookies`, `Query`, `Data` and
+  `MatchedRoute` anymore: the application does it when it is created. For a
+  registry without an application, as in a test, call
+  `register_request_services(registry, Request)`, of `wolfsgi.core.request`.
 - Without its services, `request.get` raises a `RuntimeError`, instead of a
   `NotImplementedError`.
 - `accept`, `accept_language`, `authorization`, `content_length`, `range` and

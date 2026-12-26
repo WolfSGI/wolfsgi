@@ -269,7 +269,8 @@ applications of the process.
 
 - `bind(registry)`: a context manager that gives some services to the request,
   and closes them at the end. `Application` does it for you: you only need it
-  in a stream, or in a test.
+  in a stream, or in a test. The registry is the one of an application: it
+  already has `Request`, `Cookies`, `Query`, `Data` and `MatchedRoute`.
 
 ### Query
 

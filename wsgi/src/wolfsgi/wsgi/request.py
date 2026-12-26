@@ -7,7 +7,6 @@ from kettu.exceptions import HTTPError
 from kettu.headers import parse_wsgi_path
 from wolfsgi.core import request
 from wolfsgi.core.container import RequestContainer
-from wolfsgi.core.request import register_request_services
 from wolfsgi.core.utils import immutable_cached_property
 from wolfsgi.wsgi.headers import Headers
 from wolfsgi.wsgi.response import Response
@@ -28,7 +27,6 @@ class Request(request.BaseRequest):
     @contextmanager
     def bind(self, registry: svcs.Registry) -> t.Iterator['Request']:
         """Give this request its own services, and close them at the end."""
-        register_request_services(registry, Request)
         try:
             with RequestContainer(registry) as services:
                 services.request = self

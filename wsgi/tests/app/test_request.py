@@ -3,6 +3,7 @@ from svcs import Registry
 from webtest.app import TestRequest as EnvironBuilder
 from kettu.datastructures import Data
 from kettu.headers import Cookies, Query, Authorization, DigestAuthParams
+from wolfsgi.core.request import register_request_services
 from wolfsgi.wsgi import Request, Response
 from svcs.exceptions import ServiceNotFoundError
 
@@ -87,6 +88,7 @@ def test_blank_context():
         request.get(Cookies)
 
     context = Registry()
+    register_request_services(context, Request)
     with request.bind(context):
         assert request.services.registry is context
         assert request.get(Cookies) is request.cookies

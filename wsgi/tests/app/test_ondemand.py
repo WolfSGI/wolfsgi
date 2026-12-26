@@ -6,6 +6,7 @@ from typing import Any
 from webtest.app import TestRequest as EnvironBuilder
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.decorators import ondemand
+from wolfsgi.core.request import register_request_services
 from wolfsgi.wsgi.rendering import html
 from wolfsgi.wsgi import Request
 from wolfsgi.wsgi.rendering.ui import SubSlotRegistry
@@ -23,6 +24,7 @@ class Missing:
 def request_():
     services = Registry()
     services.register_factory(User, User)
+    register_request_services(services, Request)
     request = Request(EnvironBuilder.blank("/").environ)
     with request.bind(services):
         yield request

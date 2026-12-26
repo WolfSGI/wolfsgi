@@ -4,6 +4,7 @@ from traceback import format_exception
 
 import structlog
 from wolfsgi.core.application import BaseApplication
+from wolfsgi.core.request import register_request_services
 from wolfsgi.wsgi.nodes import Mapping, Node
 from wolfsgi.wsgi.request import Request
 from wolfsgi.wsgi.response import Response
@@ -26,6 +27,7 @@ class Application(BaseApplication, Node):
     def __post_init__(self):
         super().__post_init__()
         self.services.register_value(Application, self)
+        register_request_services(self.services, Request)
 
     def handle_exception(self, exc_info: ExceptionInfo, environ: WSGIEnviron):
         """Override from the Node class to handle errors as 500 responses.

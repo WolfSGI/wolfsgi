@@ -6,6 +6,7 @@ from kettu.datastructures import Data
 from kettu.headers import Cookies, Query
 from svcs import Container, Registry
 from svcs.exceptions import ServiceNotFoundError
+from wolfsgi.core.request import register_request_services
 from wolfsgi.core.resolvers.routing import MatchedRoute, RouteResolver
 from wolfsgi.wsgi import Application, Request, Response
 
@@ -52,6 +53,7 @@ def test_request_services_are_not_shared():
 
 def test_request_services_values():
     registry = Registry()
+    register_request_services(registry, Request)
     first = Request(create_environ("first"))
     second = Request(create_environ("second"))
     with first.bind(registry), second.bind(registry):
@@ -63,19 +65,28 @@ def test_request_services_values():
 
 
 def test_request_services_of_the_application():
-    # The one that an application registers is not replaced.
-    registry = Registry()
+    # Those of the developer are kept, registered before the application is
+    # created or after.
     query = Query({"name": ("mine",)})
-    registry.register_value(Query, query)
-    request = Request(create_environ("other"))
-    with request.bind(registry):
-        assert request.get(Query) is query
-        assert request.get(Data) is request.data
+    before = Registry()
+    before.register_value(Query, query)
+    after = Registry()
+    Application(resolver=RouteResolver(), services=before)
+    Application(resolver=RouteResolver(), services=after)
+    after.register_value(Query, query)
+    for registry in (before, after):
+        request = Request(create_environ("other"))
+        with request.bind(registry):
+            assert request.get(Query) is query
+            assert request.get(Data) is request.data
+            assert request.get(Request) is request
 
 
 def test_request_services_route_not_resolved_yet():
+    registry = Registry()
+    register_request_services(registry, Request)
     request = Request(create_environ("name"))
-    with request.bind(Registry()):
+    with request.bind(registry):
         assert request.get(MatchedRoute, default=None) is None
         with pytest.raises(ServiceNotFoundError):
             request.get(MatchedRoute)
@@ -87,6 +98,7 @@ def test_request_services_route_not_resolved_yet():
 
 def test_request_service_outside_of_a_request():
     registry = Registry()
+    register_request_services(registry, Request)
     with Request(create_environ("name")).bind(registry):
         pass
     # The registry is known, but not the request.
