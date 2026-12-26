@@ -114,30 +114,74 @@ is preferred to `/user/{uid}`. The values are always strings, already decoded.
 
 ### `Params` and `Extra`
 
-These are two services, both dicts, that belong to the request:
+These are two dicts of the request, `request.params` and `request.extra`:
 
 - `Params` has the variables of the path. `request.route.params` has them too.
   A step of a pipeline can add others.
-- `Extra` has what the requirements are checked against. It always has the
-  `request`. A middleware can add something, before the view is chosen.
+- `Extra` has what the requirements are checked against. A middleware can add
+  something, before the view is chosen. The requirements also receive the
+  `request`, which is not in this dict.
+
+They are services too: `request.get(Params)`, the annotation of an `@ondemand`
+view and the factory of a service give the same dicts.
 
 ```python
+from wolfsgi.core.decorators import ondemand
 from wolfsgi.core.resolvers import Params
 
 
 @routes.register("/archive/{year:digit}/{path:path}")
 def archive(request):
-    return Response.json(request.get(Params))
+    return Response.json(request.params)
+
+
+@routes.register("/ondemand/{year:digit}")
+@ondemand
+def by_annotation(params: Params):
+    return Response.json(params)
 
 
 assert client.get("/archive/2026/a/b").json == {"year": "2026", "path": "a/b"}
+assert client.get("/ondemand/2026").json == {"year": "2026"}
+```
+
+An application can have its own class. Its factory replaces the dict of the
+request, that the resolver fills:
+
+```python
+from wolfsgi.core.request import BaseRequest
+
+
+class ArchiveParams(Params):
+
+    @property
+    def year(self):
+        return int(self["year"])
+
+
+def archive_params(svcs_container):
+    request = svcs_container.get(BaseRequest)
+    request.params = ArchiveParams(request.params)
+    return request.params
+
+
+app.services.register_factory(Params, archive_params)
+
+
+@routes.register("/next/{year:digit}")
+@ondemand
+def following(params: Params):
+    return Response.json({"year": params.year + 1})
+
+
+assert client.get("/next/2026").json == {"year": 2027}
 ```
 
 ### Requirements
 
 Several views can share a path. The requirements choose between them: a dict
-whose keys are those of `Extra`, and whose values have a `matches(value)`
-method. A view is used if all of them match.
+whose keys are `request` and those of `Extra`, and whose values have a
+`matches(value)` method. A view is used if all of them match.
 
 Here, the format that the client prefers:
 
@@ -640,7 +684,7 @@ assert single.get("/some/path").json == "http://localhost/any"
 - `APIView`: the parent of the views with a method for each HTTP method.
 - `Located(wrapped, *, parent, path, id=None)`: an object, and where it is. If
   the parent is located, its path comes before.
-- `Params`, `Extra`: the two services described above.
+- `Params`, `Extra`: the two dicts described above.
 
 ### `wolfsgi.core.resolvers.routing`
 

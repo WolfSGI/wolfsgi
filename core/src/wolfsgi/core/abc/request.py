@@ -27,6 +27,10 @@ class RequestProtocol(ABC, BaseRequestProtocol, Generic[E]):
     services: svcs.Container | None
     # None until the resolver finds it.
     route: MatchedRoute | None
+    # The variables of the path, filled by the resolver.
+    params: dict[str, Any]
+    # What the requirements are checked against, with the request itself.
+    extra: dict[str, Any]
 
     @overload
     def get(self, cls: type[T]) -> T: ...

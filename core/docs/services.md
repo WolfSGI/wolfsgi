@@ -508,7 +508,7 @@ component that asks for them works on [an ASGI server](../../asgi/README.md) too
 | `Request`, `BaseRequest` | the request |
 | `Query`, `Cookies`, `Data` | those of the request. Useful with `@ondemand` |
 | `MatchedRoute`   | the route that was found. Missing until then |
-| `Params`, `Extra`| the variables of the path, and the values for the requirements: see [the resolvers](resolvers.md#params-and-extra) |
+| `Params`, `Extra`| `request.params` and `request.extra`, the variables of the path and the values for the requirements: see [the resolvers](resolvers.md#params-and-extra) |
 
 ### `RequestContainer`
 

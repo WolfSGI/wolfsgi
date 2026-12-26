@@ -7,7 +7,7 @@ from autorouting import Router as BaseRouter, MatchedRoute, RouteGroup
 from kettu.exceptions import HTTPError
 from kettu.types import HTTPMethod, HTTPMethods
 from wolfsgi.core.pipeline import Wrapper, chain_wrap
-from . import APIView, Extra, Params, URIResolver
+from . import APIView, URIResolver
 
 
 METHODS = frozenset(get_args(HTTPMethod))
@@ -167,8 +167,9 @@ class RouteResolver(URIResolver):
     router: Router = field(default_factory=Router)
 
     def resolve(self, request):
-        extra = request.get(Extra)
-        extra['request'] = request
+        # A new dict: in its own `extra`, the request would hold itself, and
+        # only the garbage collector would free it.
+        extra = {**request.extra, 'request': request}
 
         route: MatchedRoute | None = self.router.get(
             request.path, request.method, extra=extra
@@ -177,8 +178,7 @@ class RouteResolver(URIResolver):
             group = self.router.get_group(request.path)
             raise routing_error([group], request.method, extra)
 
-        params = request.get(Params)
-        params.update(route.params)
+        request.params.update(route.params)
         request.route = route
         return route.component(request)
 

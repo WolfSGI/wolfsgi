@@ -6,7 +6,7 @@ from wolfsgi.core.events import Events
 from wolfsgi.core.pipeline import Wrapper, chain_wrap
 from wolfsgi.core.pluggability import Installable
 from wolfsgi.core.request import BaseRequest
-from wolfsgi.core.resolvers import Extra, Params, URIResolver
+from wolfsgi.core.resolvers import URIResolver
 from wolfsgi.core.utils import immutable_cached_property
 
 
@@ -27,8 +27,6 @@ class BaseApplication:
     def __post_init__(self):
         self.services.register_value(BaseApplication, self)
         self.services.register_value(URIResolver, self.resolver)
-        self.services.register_factory(Params, Params)
-        self.services.register_factory(Extra, Extra)
 
     def find_handler(self, error: Exception) -> Handler | None:
         """What answers to an expected error. The others have no handler here.

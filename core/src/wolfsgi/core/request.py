@@ -7,7 +7,7 @@ from kettu.datastructures import Data
 from kettu.headers import ContentType, Cookies, Query
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.parsers import BodyParser, parser
-from wolfsgi.core.resolvers import URIResolver
+from wolfsgi.core.resolvers import Extra, Params, URIResolver
 from wolfsgi.core.response import BaseResponse
 
 
@@ -27,11 +27,15 @@ class BaseRequest(RequestProtocol[Mapping]):
 
     services: svcs.Container | None
     route: MatchedRoute | None
+    params: Params
+    extra: Extra
 
     def __init__(self, environ: Mapping):
         self.environ = environ
         self.services = None
         self.route = None  # Set by the resolver.
+        self.params = Params()
+        self.extra = Extra()
 
     def get(self, cls: type[T], *, default: t.Any = NONE_PROVIDED) -> t.Any:
         if self.services is None:
@@ -90,6 +94,8 @@ REQUEST_SERVICES = {
     Query: lambda svcs_container: svcs_container.get(BaseRequest).query,
     Data: lambda svcs_container: svcs_container.get(BaseRequest).data,
     MatchedRoute: get_matched_route,
+    Params: lambda svcs_container: svcs_container.get(BaseRequest).params,
+    Extra: lambda svcs_container: svcs_container.get(BaseRequest).extra,
 }
 
 

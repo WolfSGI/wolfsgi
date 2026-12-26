@@ -11,7 +11,7 @@ from wolfsgi.core.abc.response import ResponseProtocol
 from wolfsgi.core.application import BaseApplication
 from wolfsgi.core.utils import normalize
 from signature_registries import TypedValue
-from . import Extra, Located, Params, URIResolver, located_path
+from . import Located, URIResolver, located_path
 from .routing import routing_error
 from .typed_router import TypedRouter
 
@@ -54,15 +54,14 @@ class ViewRegistry(TypedRouter):
         if not path.startswith('/'):
             path = f'/{path}'
 
-        extra = request.get(Extra)
-        extra['request'] = request
+        # A new dict: see `RouteResolver.resolve`.
+        extra = {**request.extra, 'request': request}
         view = self.match(context, path, request.method, extra=extra)
         if view is None:
             groups = self.get_groups(context, path)
             raise routing_error(groups, request.method, extra)
 
-        params = request.get(Params)
-        params.update(view.params)
+        request.params.update(view.params)
         request.route = view
         return view.component(request, context=context)
 

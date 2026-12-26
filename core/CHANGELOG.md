@@ -58,6 +58,10 @@ too.
   and the same priority, raise a `ValueError`, when they are registered or
   merged. The second one was never used. The same goes for the factories of
   `ContextRegistry`.
+- The `request` is not in `Extra` anymore. The requirements still receive it.
+- The resolvers fill `request.params` and `request.extra`. A factory registered
+  for `Params` or `Extra` by an application has to put its own dict there: see
+  [the resolvers](docs/resolvers.md#params-and-extra).
 
 **Parsers and cookies**
 
@@ -68,6 +72,10 @@ too.
 
 ### New features
 
+- `request.params` and `request.extra`: the dicts that `request.get(Params)`,
+  `request.get(Extra)` and `@ondemand` give. They are not services created at
+  each request anymore, unless something asks for them. An error handler can
+  read them too, once the services are closed.
 - `request.url_for` returns the URL of a view, with any resolver.
 - `TraversingResolver.path_for` is available.
 - `TrajectResolver.path_for` accepts the `parent` of the target.
