@@ -12,13 +12,18 @@ logger = structlog.get_logger("wolfsgi.wsgi.middlewares.authorization")
 
 
 def refuse_anonymous(
-        request: RequestProtocol, login_url: str | None
+        request: RequestProtocol, login_url: str | None,
+        challenge: str | None
 ) -> ResponseProtocol | None:
-    """Lead to the login page, if there is one. A known user is accepted."""
+    """Lead to the login page, if there is one. A known user is accepted.
+
+    Without a login page, the challenge tells how to authenticate.
+    """
     if request.get(User, default=None) is not None:
         return None
     if login_url is None:
-        raise HTTPError(401)
+        raise HTTPError(401, headers=(
+            None if challenge is None else {"WWW-Authenticate": challenge}))
     return request.response_cls.redirect(request.root_path + login_url)
 
 
@@ -31,6 +36,8 @@ class NoAnonymous:
     """
     allowed_urls: set[str] = field(default_factory=set)
     login_url: str | None = None
+    # The `WWW-Authenticate` header of the 401, when there is no login page.
+    challenge: str | None = None
 
     def __post_init__(self):
         allowed = {PurePosixPath(url) for url in self.allowed_urls}
@@ -46,7 +53,8 @@ class NoAnonymous:
                 request: RequestProtocol, *args, **kwargs
         ) -> ResponseProtocol:
             if not is_under(request.path, self.unprotected):
-                refusal = refuse_anonymous(request, self.login_url)
+                refusal = refuse_anonymous(
+                    request, self.login_url, self.challenge)
                 if refusal is not None:
                     return refusal
             return handler(request, *args, **kwargs)
@@ -64,6 +72,8 @@ class Protected:
     """
     protected_urls: set[str] = field(default_factory=set)
     login_url: str | None = None
+    # The `WWW-Authenticate` header of the 401, when there is no login page.
+    challenge: str | None = None
 
     def __post_init__(self):
         self.protected = frozenset(
@@ -81,7 +91,8 @@ class Protected:
         ) -> ResponseProtocol:
             if (is_under(request.path, self.protected)
                     and not is_under(request.path, self.unprotected)):
-                refusal = refuse_anonymous(request, self.login_url)
+                refusal = refuse_anonymous(
+                    request, self.login_url, self.challenge)
                 if refusal is not None:
                     return refusal
             return handler(request, *args, **kwargs)

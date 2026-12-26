@@ -117,6 +117,10 @@ the resolvers and the parsers are in
   only a `BytesIO`. The response closes it.
 - `FileWrapperResponse` reads blocks of 64 KB by default, instead of 4 KB: a
   large file is sent faster. `block_size` changes it.
+- `NoAnonymous` and `Protected` have a `challenge`, the `WWW-Authenticate` header
+  of their 401: `NoAnonymous(challenge='Basic realm="Heroes"')`. There is none by
+  default. See
+  [an example with `Basic`](docs/middlewares.md#without-a-login-page-basic).
 - `TrustedHosts`, a WSGI middleware in `wolfsgi.wsgi.hosts`, answers 400 to any
   other host: `TrustedHosts(app, hosts=("example.com", ".example.org"))`.
 - A static file that changes while the application is running is sent whole:

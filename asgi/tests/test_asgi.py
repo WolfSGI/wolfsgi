@@ -3,21 +3,24 @@ import threading
 import fakeredis
 import httpx
 import pytest
+from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, contextmanager
 from authsources.identity import User
 from authsources.protocols import Challenge, Getter, Preflight
 from authsources.source import Source, SourceAction
+from authsources.sources.mapping import DictSource, Login
 from http_session import Session as BrowserSession, Store
 from kettu.cors import CORSPolicy
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
+from kettu.headers import BasicAuthParams
 from wolfsgi.core.container import Phase, closing
 from wolfsgi.core.parsers import BodyParser, parser
 from wolfsgi.asgi import (
     FileWrapperResponse, Response, Application, Request, WebSocketResponse,
     as_async)
-from wolfsgi.asgi.auth import SessionAuthenticator
+from wolfsgi.asgi.auth import BaseAuthenticator, SessionAuthenticator
 from wolfsgi.asgi.decorators import ondemand, responds
 from wolfsgi.core import formats
 from wolfsgi.asgi.middlewares import CORS, HTTPSession, NoAnonymous, Protected
@@ -754,6 +757,47 @@ def test_authorization(middleware, open_path, closed_path):
     assert refused.headers["www-authenticate"] == "Bearer"
     assert call(app, path=closed_path, headers={
         "Authorization": "Bearer key"}).status_code == 200
+
+
+@pytest.mark.parametrize("middleware", (
+    NoAnonymous(challenge='Basic realm="Heroes"'),
+    Protected(protected_urls={"/"}, challenge='Basic realm="Heroes"'),
+))
+def test_basic(middleware):
+    """The action of the documentation of `wolfsgi.wsgi`, as it is."""
+
+    class BasicPreflight(SourceAction):
+        __protocols__ = (Preflight,)
+
+        def preflight(self, request):
+            sent = request.headers.authorization
+            if sent is None or sent.scheme != "basic":
+                return None
+            username, password = BasicAuthParams.from_string(sent.credentials)
+            source = self.source.bind(request=request)
+            return source[Challenge].challenge(
+                {"username": username, "password": password})
+
+    app = Application(middlewares=(middleware,))
+    app.use(BaseAuthenticator(sources={"staff": DictSource(
+        {"ana": {"password": "sécret:"}}, title="", description="",
+        actions=(Login, BasicPreflight))}))
+
+    @app.resolver.router.register("/")
+    async def whoami(request):
+        return Response(200, (await request.aget(User)).id)
+
+    def answer(credentials):
+        sent = b64encode(credentials.encode()).decode()
+        return call(app, headers={"Authorization": f"Basic {sent}"})
+
+    refused = call(app)
+    assert refused.status_code == 401
+    assert refused.headers["www-authenticate"] == 'Basic realm="Heroes"'
+    assert answer("ana:wrong").status_code == 401
+    assert answer("bob:sécret:").status_code == 401
+    assert answer("ana:sécret:").text == "ana"
+    assert answer("ana").status_code == 400
 
 
 @pytest.mark.parametrize("origins, origin, accepted", (

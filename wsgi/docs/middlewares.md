@@ -256,6 +256,10 @@ public = Protected(login_url="/login", protected_urls={"/admin", "/account"})
   pages, such as `/login/code`. With `Protected`, this comes before the
   protected URLs.
 - Without a `login_url`, the answer is a 401 instead of a redirection.
+  `challenge` is then its `WWW-Authenticate` header, that tells how to
+  authenticate: `"Bearer"`, or `'Basic realm="Heroes"'` as
+  [below](#without-a-login-page-basic). There is none by default. With a
+  `login_url`, the challenge is not used.
 - Everything is under `/`: allowing it opens the whole site. This is accepted,
   with a warning.
 
@@ -339,6 +343,73 @@ knew the previous one gains nothing.
 wolf has no protection against the requests forged by another site, but the
 `SameSite` of the cookie. The forms of
 [wolfsgi.form](../../form/README.md) have a token for this.
+
+### Without a login page: `Basic`
+
+For an internal tool or some scripts, the browser can ask for the password
+itself, and `curl -u` can send it. The `challenge` opens the window of the
+browser, and a `Preflight` action reads what comes back. This one gives it to
+the `Challenge` action of its source, here the `Login` of the example above:
+
+```python
+from authsources.protocols import Challenge, Preflight
+from authsources.source import SourceAction
+from kettu.headers import BasicAuthParams
+from wolfsgi.wsgi.auth import BaseAuthenticator
+
+
+class BasicPreflight(SourceAction):
+    __protocols__ = (Preflight,)
+
+    def preflight(self, request):
+        sent = request.headers.authorization
+        if sent is None or sent.scheme != "basic":
+            return None
+        username, password = BasicAuthParams.from_string(sent.credentials)
+        source = self.source.bind(request=request)
+        return source[Challenge].challenge(
+            {"username": username, "password": password})
+
+
+tool = Application(resolver=RouteResolver(), middlewares=(
+    NoAnonymous(challenge='Basic realm="Heroes", charset="UTF-8"'),))
+tool.use(BaseAuthenticator(sources={
+    "staff": DictSource(
+        {"ana": {"password": "secret"}},
+        title="Staff", description="Those who work here",
+        actions=(Login, BasicPreflight)),
+}))
+
+
+@tool.resolver.router.register("/")
+def whoami(request):
+    return Response.json(request.get(User).id)
+
+
+client = TestApp(tool)
+refused = client.get("/", status=401)
+assert refused.headers["WWW-Authenticate"] == (
+    'Basic realm="Heroes", charset="UTF-8"')
+
+client.authorization = ("Basic", ("ana", "wrong"))
+client.get("/", status=401)
+client.authorization = ("Basic", ("ana", "secret"))
+assert client.get("/").json == "ana"
+
+client.authorization = None
+client.get("/", headers={"Authorization": "Basic ?"}, status=400)
+```
+
+- **Only in HTTPS**: the password is sent with each request, and encoded, not
+  encrypted.
+- **The password is checked at each request.** The hash of a password is slow
+  on purpose: this costs far more than the rest of wolf. For a site with many
+  requests, prefer a login page, or tokens.
+- `BaseAuthenticator` remembers nobody: no `HTTPSession` is needed. The browser
+  keeps the password by itself, and there is no way to log out.
+- The browser also sends it with the requests forged by another site, and
+  there is no `SameSite` here.
+- Malformed credentials give a 400.
 
 ## `CORS`
 

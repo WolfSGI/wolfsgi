@@ -48,6 +48,27 @@ def test_login_url():
     assert call(no_anonymous, "/login2") == "redirect to /root/login"
 
 
+@pytest.mark.parametrize("middleware", (NoAnonymous, Protected))
+def test_challenge(middleware):
+    options = {"protected_urls": {"/"}} if middleware is Protected else {}
+    request = Mock(path="/", root_path="")
+    request.get = lambda type_, default=None: None
+
+    def get_headers(**more):
+        with pytest.raises(HTTPError) as caught:
+            middleware(**options, **more)(lambda request: "OK")(request)
+        assert caught.value.status == 401
+        return dict(caught.value.headers or {})
+
+    assert get_headers() == {}
+    assert get_headers(challenge='Basic realm="Heroes"') == {
+        "WWW-Authenticate": 'Basic realm="Heroes"'}
+
+    # The login page comes first.
+    protected = middleware(**options, login_url="/login", challenge="Bearer")
+    assert call(protected, "/admin") == "redirect to /root/login"
+
+
 def test_protected_login_in_several_steps():
     """Everything is protected: the login must not redirect to itself."""
     protected = Protected(

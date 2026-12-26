@@ -75,7 +75,7 @@ What a source can do depends on its actions:
 
 | Protocol of `authsources` | Used by     | |
 |---------------------------|-------------|---|
-| `Preflight`               | `identify`  | recognizes a user from the request alone, like a token |
+| `Preflight`               | `identify`  | recognizes a user from the request alone, like a token or a [`Basic` password](middlewares.md#without-a-login-page-basic) |
 | `Getter`                  | `identify`  | finds a user by id |
 | `Challenge`               | `challenge` | checks some credentials |
 

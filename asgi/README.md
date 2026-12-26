@@ -87,7 +87,11 @@ SQL sessions, sync and async, are those of
   protect it. `WebSocketResponse(talk, origins=("https://app.example.com",))`
   accepts one more.
 - **There is no login page.** `NoAnonymous` and `Protected` answer with a 401
-  and a `WWW-Authenticate` header, `Bearer` by default.
+  and a `WWW-Authenticate` header, `Bearer` by default. With
+  `challenge='Basic realm="Heroes"'`, a browser asks for the password: the
+  `BasicPreflight` that reads it is
+  [in the documentation of `wolfsgi.wsgi`](../wsgi/docs/middlewares.md#without-a-login-page-basic).
+  It runs in a thread, and so needs a `Challenge` action that is not async.
 - `on_init` is sent by the lifespan of the server. The registry of the services
   is closed at the end.
 
