@@ -12,7 +12,6 @@ sqlmodel
 transaction
 websockets
 strawberry-graphql
-sfdb == 0.1.0
 jsonschema_colander@git+https://github.com/novareto/jsonschema_colander.git
 -e ../core
 -e ../wsgi
@@ -20,4 +19,4 @@ jsonschema_colander@git+https://github.com/novareto/jsonschema_colander.git
 -e ../sql[asyncio]
 -e ../form
 -e ../jwt
-git+https://github.com/WolfSGI/ticketed_filestore.git#egg=ticketed_filestore
+ticketed_filestore[json] >= 0.1

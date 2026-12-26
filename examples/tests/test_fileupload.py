@@ -1,4 +1,5 @@
 import json
+import pytest
 from svcs import Container
 from webtest import Upload
 
@@ -6,10 +7,10 @@ from webtest import Upload
 EXAMPLE = ("upload", "fileupload")
 
 
-def upload(client, content=b"Some text.", name="notes.txt"):
+def upload(client, content=b"Some text.", name="notes.txt", metadata="{}"):
     """Send a file as FilePond does: its metadata, then its content."""
     response = client.put("/", [
-        ("filename", "{}"),
+        ("filename", metadata),
         ("filename", Upload(name, content, "text/plain")),
     ], content_type="multipart/form-data")
     assert response.content_type == "text/plain"
@@ -71,6 +72,54 @@ def test_delete(client):
     assert file["id"] == kept
 
 
+@pytest.mark.parametrize("ticket", (
+    "12345678-1234-4678-9234-567812345678", "../store.db", ""))
+def test_unknown_file(client, ticket):
+    client.delete("/", params={"ticket": ticket}, status=404)
+    client.get(f"/files/{ticket}", status=404)
+
+
+def test_metadata_named_as_ours(client):
+    """A visitor can send any JSON."""
+    ticket = upload(client, metadata='{"size": 1, "ticket": 2, "data": 3}')
+    (file,) = existing_files(client)["filename"]
+    assert (file["id"], file["size"]) == (ticket, 10)
+
+
+def test_store_without_ticket(client):
+    from fileupload.storage import Storage
+
+    with Container(client.app.services) as services:
+        storage = services.get(Storage)
+        info = storage.store([b"data"], metadata={"filename": "a"})
+        assert storage.info(info.ticket) == info
+        assert list(storage.infos) == [info.ticket]
+
+
+def test_download(client):
+    content = b"0123456789" * 10_000
+    ticket = upload(client, content, "déjà vu.txt")
+    link = client.get("/").html.find("a")
+    assert link.text == "déjà vu.txt"
+    answer = client.get(link["href"])
+    assert answer.body == content
+    assert answer.headers["Content-Length"] == "100000"
+    assert answer.headers["Content-Disposition"].startswith("attachment")
+    etag = answer.headers["ETag"]
+
+    # The browser has it, or only its start.
+    client.get(link["href"], headers={"If-None-Match": etag}, status=304)
+    client.get(link["href"], headers={"If-Match": '"other"'}, status=412)
+    answer = client.get(link["href"], headers={
+        "Range": "bytes=99995-", "If-Range": etag}, status=206)
+    assert answer.body == b"56789"
+    assert answer.headers["Content-Range"] == "bytes 99995-99999/100000"
+    answer = client.get(link["href"], headers={
+        "Range": "bytes=99995-", "If-Range": '"other"'}, status=200)
+    assert answer.body == content
+    client.get(link["href"], headers={"Range": "bytes=100000-"}, status=416)
+
+
 def test_submit(client):
     client.get("/").form.submit(status=303)
 
@@ -78,8 +127,8 @@ def test_submit(client):
 def test_failed_upload_is_not_stored(client, monkeypatch):
     from fileupload.storage import Uploader
 
-    def upload_and_fail(self, binary, **metadata):
-        original(self, binary, **metadata)
+    def upload_and_fail(self, binary, metadata):
+        original(self, binary, metadata)
         raise RuntimeError("A mistake.")
 
     original = Uploader.upload

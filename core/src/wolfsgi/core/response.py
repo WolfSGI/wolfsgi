@@ -2,7 +2,7 @@ import orjson
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from http import HTTPStatus
-from io import SEEK_CUR, BytesIO
+from io import SEEK_CUR, SEEK_END
 from pathlib import Path
 from typing import Any, BinaryIO
 from kettu.constants import EMPTY_STATUSES, REDIRECT_STATUSES
@@ -164,17 +164,20 @@ class BaseFileResponse(BaseResponse):
 
     A client can ask for a part of it, to resume a download or to move in a
     video. The `Accept-Ranges` header decides: by default, it is `bytes` for a
-    `Path`. A `BytesIO` doesn't have it, as it is often made for each request:
+    `Path`. An open file doesn't have it, as it is often made for each request:
     the parts of two different contents would be put together.
+
+    An open file is sent from its current position, and closed by the response.
+    It must have `seek`.
     """
 
-    body: Path | BytesIO
+    body: Path | BinaryIO
     # The offset and the length of what is sent, or None for the whole file.
     part: tuple[int, int] | None
 
     def __init__(
             self,
-            body: Path | BytesIO,
+            body: Path | BinaryIO,
             status: HTTPCode = 200,
             headers: HeadersT | None = None,
             *,
@@ -190,9 +193,12 @@ class BaseFileResponse(BaseResponse):
         """The size of the whole file."""
         if isinstance(self.body, Path):
             return self.body.stat().st_size
-        if isinstance(self.body, BytesIO):
-            return self.body.getbuffer().nbytes - self.body.tell()
-        raise TypeError("Response file should be a Path or a BytesIO object.")
+        if not hasattr(self.body, "seek"):
+            raise TypeError("Response file should be a Path or an open file.")
+        position = self.body.tell()
+        size = self.body.seek(0, SEEK_END) - position
+        self.body.seek(position)
+        return size
 
     def select_part(self, asked: RequestHeaders, method: str) -> None:
         """Become a 206 or a 416, if the client asks for a part of the file.

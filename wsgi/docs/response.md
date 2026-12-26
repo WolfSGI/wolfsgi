@@ -220,9 +220,28 @@ assert answer.headers["Content-Range"] == "bytes */6"
 - The `Accept-Ranges` header decides. A `Path` has `bytes`. With `none`, the
   file is always sent whole: do it if a finisher counts the downloads or
   deletes the file, as a client can ask for several parts.
-- A `BytesIO` is always sent whole, as its content is often made for each
+- An open file is always sent whole, as its content is often made for each
   request. If it is always the same, give it `Accept-Ranges: bytes`.
 - Several parts that don't touch give the whole file.
+
+The body can also be a file that is already open, like a `BytesIO`, or what a
+storage gives instead of a path. It is sent from its current position, and
+closed with the response. It must have `seek`, that also tells its size:
+
+```python
+@route("/stored")
+def stored(request):
+    return FileWrapperResponse(Path("invoice.txt").open("rb"), headers={
+        "Content-Type": "text/plain",
+        "Accept-Ranges": "bytes",
+        "ETag": '"v1"',
+    })
+
+
+answer = client.get("/stored", headers={
+    "Range": "bytes=3-", "If-Range": '"v1"'}, status=206)
+assert answer.text == "EUR"
+```
 
 The Content-Type is not guessed. For the static files of a site, use
 [`ResourceManager`](components.md#static-files-resourcemanager).
@@ -299,8 +318,8 @@ A response is a WSGI application: it is called with `environ` and
 ### `wolfsgi.wsgi.FileWrapperResponse`
 
 - `FileWrapperResponse(body, status=200, headers=None, *, block_size=65536)`:
-  the body is a `pathlib.Path` or a `BytesIO`. The file is opened when the
-  response is sent.
+  the body is a `pathlib.Path`, that is opened when the response is sent, or an
+  open binary file.
 
 - `select_part(headers, method)`: become a 206 or a 416, if the
   [headers of the request](request.md) ask for a part of the file. It is called

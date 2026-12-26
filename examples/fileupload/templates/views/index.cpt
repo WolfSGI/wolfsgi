@@ -14,6 +14,11 @@
         <input type="file" id="myFile" name="filename" />
         <input type="submit" />
       </form>
+      <ul>
+        <li tal:repeat="file files">
+          <a href="${request.root_path}/files/${file.ticket}">${file.metadata['filename']}</a>
+        </li>
+      </ul>
     </article>
   </body>
 </html>

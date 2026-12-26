@@ -16,9 +16,15 @@ def path(tmp_path):
     return path
 
 
-def whole_file(file, size):
+class whole_file:
     """What some servers do: they ignore the Content-Length."""
-    return [file.read()]
+
+    def __init__(self, file, size):
+        self.file = file
+        self.close = file.close  # PEP 3333 asks for it.
+
+    def __iter__(self):
+        yield self.file.read()
 
 
 def send(response, method="GET", **headers):
@@ -185,3 +191,53 @@ def test_part_of_a_missing_file(path):
     with pytest.raises(FileNotFoundError):
         FileWrapperResponse(path)({"HTTP_RANGE": "bytes=0-1"}, start_response)
     start_response.assert_not_called()
+
+
+@pytest.mark.parametrize("asked, status, content", (
+    ("bytes=2-3", 206, b"23"),
+    ("bytes=10-", 416, b""),
+    ("", 200, b"0123456789"),
+))
+def test_open_file(path, asked, status, content):
+    """It is closed, whatever is sent."""
+    path.write_bytes(b"---0123456789")
+    file = path.open("rb")
+    file.seek(3)  # What is before is not sent.
+    response = FileWrapperResponse(file, headers={"Accept-Ranges": "bytes"})
+    received, headers, body = send(response, range=asked)
+    assert (received, body) == (status, content)
+    assert headers["content-length"] == str(len(content))
+    assert file.closed
+
+
+def test_open_file_is_whole_by_default(path):
+    status, headers, body = send(
+        FileWrapperResponse(path.open("rb")), range="bytes=2-3")
+    assert (status, body) == (200, b"0123456789")
+    assert "accept-ranges" not in headers
+
+
+@pytest.mark.parametrize("method, status", (("HEAD", 200), ("GET", 304)))
+@pytest.mark.parametrize("finishers", (0, 1))
+def test_open_file_without_a_body(path, method, status, finishers):
+    file = path.open("rb")
+    response = FileWrapperResponse(file, status)
+    for _ in range(finishers):
+        response.add_finisher(Mock())
+    received, headers, body = send(response, method)
+    assert (received, body) == (status, b"")
+    assert file.closed
+
+
+@pytest.mark.parametrize("asked", ("", "bytes=0-1"))
+@pytest.mark.parametrize("finishers", (0, 1))
+def test_open_file_when_the_client_leaves(path, asked, finishers):
+    """Before the first block, with the wrapper of wsgiref."""
+    file = path.open("rb")
+    response = FileWrapperResponse(file, headers={"Accept-Ranges": "bytes"})
+    for _ in range(finishers):
+        response.add_finisher(Mock())
+    body = response({"REQUEST_METHOD": "GET", "HTTP_RANGE": asked}, Mock())
+    assert not file.closed
+    body.close()
+    assert file.closed

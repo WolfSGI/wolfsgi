@@ -105,8 +105,10 @@ the resolvers and the parsers are in
 - `FileWrapperResponse`, and so `ResourceManager`, sends the part of a file that
   is asked for with `Range`: a download can be resumed, and a browser can move
   in a video. This is for a `Path`. `Accept-Ranges` changes it: `none` always
-  sends the whole file, and `bytes` allows it for a `BytesIO`. See
+  sends the whole file, and `bytes` allows it for an open file. See
   [sending a file](docs/response.md#sending-a-file).
+- `FileWrapperResponse` accepts any open binary file that has `seek`, and not
+  only a `BytesIO`. The response closes it.
 - `FileWrapperResponse` reads blocks of 64 KB by default, instead of 4 KB: a
   large file is sent faster. `block_size` changes it.
 - `TrustedHosts`, a WSGI middleware in `wolfsgi.wsgi.hosts`, answers 400 to any

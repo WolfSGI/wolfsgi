@@ -94,6 +94,27 @@ async def test_bytesio():
     assert (answer.status_code, answer.content) == (200, CONTENT)
 
 
+@pytest.mark.parametrize("method, asked, status, content", (
+    ("GET", "bytes=2-3", 206, b"23"),
+    ("GET", "bytes=10-", 416, b""),
+    ("GET", "", 200, CONTENT),
+    ("HEAD", "", 200, b""),
+))
+async def test_open_file(path, method, asked, status, content):
+    """It is closed, whatever is sent."""
+    file = path.open("rb")
+    answer = await get(FileWrapperResponse(
+        file, headers={"Accept-Ranges": "bytes"}), method, Range=asked)
+    assert (answer.status_code, answer.content) == (status, content)
+    assert file.closed
+
+
+async def test_not_modified_closes_the_open_file(path):
+    file = path.open("rb")
+    assert (await get(FileWrapperResponse(file, 304))).status_code == 304
+    assert file.closed
+
+
 async def test_not_modified_without_the_file(path):
     path.unlink()
     assert (await get(FileWrapperResponse(path, 304))).status_code == 304

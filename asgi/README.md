@@ -72,7 +72,7 @@ SQL sessions, sync and async, are those of
 - **A part of a file can be asked for**, with the `Range` header. The rules are
   [those of `wolfsgi.wsgi`](../wsgi/docs/response.md#sending-a-file): a
   `FileWrapperResponse` of a `Path` answers with a 206 or a 416, unless it has
-  `Accept-Ranges: none`. The file is read in a thread, and closed when the
+  `Accept-Ranges: none`. So does an open file that has `Accept-Ranges: bytes`. The file is read in a thread, and closed when the
   client leaves.
 - **What follows the response is a finisher**: `response.add_finisher(func)`.
   An `async def` one runs in the loop, a `def` one in a thread, one after the
