@@ -4,3 +4,4 @@
 -e ./sql[test]
 -e ./form[test]
 -e ./jwt[test]
+-e ./openapi[test]

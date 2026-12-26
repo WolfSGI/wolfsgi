@@ -79,6 +79,11 @@ def api_app():
     return app
 
 
+def openapi_app():
+    from openapi.app import create_app
+    return create_app()
+
+
 def all_apps():
     from wolfsgi.wsgi import Mapping
 
@@ -135,6 +140,11 @@ def websockets(host: str="0.0.0.0", port: int=8000):
 @cli
 def api(host: str="0.0.0.0", port: int=8000):
     serve(api_app, host, port, interface="asgi")
+
+
+@cli
+def openapi(host: str="0.0.0.0", port: int=8000):
+    serve(openapi_app, host, port, interface="asgi")
 
 
 @cli

@@ -38,4 +38,4 @@ jobs:
     - name: Test with pytest
       run: |
         # One at a time: some of their modules have the same name.
-        for package in core wsgi asgi sql form jwt; do (cd $package && pytest) || exit 1; done
+        for package in core wsgi asgi sql form jwt openapi; do (cd $package && pytest) || exit 1; done

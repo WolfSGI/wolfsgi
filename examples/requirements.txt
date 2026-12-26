@@ -19,4 +19,5 @@ jsonschema_colander@git+https://github.com/novareto/jsonschema_colander.git
 -e ../sql[asyncio]
 -e ../form
 -e ../jwt
+-e ../openapi
 ticketed_filestore[json] >= 0.1

@@ -40,7 +40,7 @@ def examples(tmp_path, monkeypatch):
         # granian calls the function too, in the process that it starts.
         monkeypatch.setattr(
             example, "serve",
-            lambda create, host, port: served.append(create()))
+            lambda create, host, port, interface="wsgi": served.append(create()))
         getattr(example, command)()
         app, = served
         return app

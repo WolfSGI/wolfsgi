@@ -11,6 +11,7 @@ assemble explicitly. This repository has several packages:
 | [`wolfsgi.sql`](sql/README.md) | a SQL session for each request, with SQLModel, sync or async |
 | [`wolfsgi.form`](form/README.md) | forms, with deform |
 | [`wolfsgi.jwt`](jwt/README.md) | signed tokens |
+| [`wolfsgi.openapi`](openapi/README.md) | the types of an API, with pydantic: validation, and a description in OpenAPI |
 
 Each one has its own documentation and its own changelog. The
 [examples](examples/README.rst) are complete applications.

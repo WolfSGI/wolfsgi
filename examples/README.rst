@@ -14,6 +14,7 @@ From this folder, in a clone of the whole repository:
   python example.py graphql
   python example.py jobs
   python example.py api
+  python example.py openapi
 
 
 You can now access your application on http://localhost:8000
@@ -23,8 +24,10 @@ protects a view and hides its link. See `permissions.py`, which they share. In
 `traject`, log in as `ana` to edit the documents of the first type, or as `bob`
 for those of the second one: their password is their name.
 
-`api` is the only one for an ASGI server: a small API, with async views, a
-WebSocket and no page. The others are WSGI applications.
+`api` and `openapi` are for an ASGI server. The others are WSGI applications.
+`api` is a small API, with async views, a WebSocket and no page. `openapi`
+validates what it receives and describes itself, with `wolfsgi.openapi`: see
+http://localhost:8000/docs.
 
 The `jobs` example also needs Redis and a worker: see `jobs/README.rst`.
 

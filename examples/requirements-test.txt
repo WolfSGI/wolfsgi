@@ -1,4 +1,5 @@
 fakeredis
 httpx
+openapi-spec-validator
 pytest
 webtest
