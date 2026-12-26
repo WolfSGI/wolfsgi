@@ -1,0 +1,89 @@
+from html import escape
+from typing import Any
+from collections import deque
+from wolfsgi.wsgi import Request
+from wolfsgi.wsgi.rendering import renderer
+from authsources.identity import User
+from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.rendering.ui import (
+    SlotRegistry, LayoutRegistry, SubSlotRegistry)
+from wolfsgi.core.decorators import ondemand
+from wolfsgi.core.resolvers import Located
+from . import models
+
+
+slots = SlotRegistry()
+layouts = LayoutRegistry()
+subslots = SubSlotRegistry()
+
+
+def gather_permissions(user: User, context: object) -> models.Permissions:
+    node = context
+    permissions = models.Permissions()
+    while node is not None:
+        if type(node) is Located and isinstance(node, models.Folder):
+            if user.id in node.editors:
+                permissions.add('local editor')
+            node = node.__parent__
+        else:
+            node = None
+    return permissions
+
+
+@layouts.register(..., name="")
+@renderer(template='layout', layout_name=None)
+def default_layout(
+        request: Request, view: Any, context: Any, name: str, content: str):
+    return {'content': content}
+
+
+@slots.register(..., name='above_content')
+class AboveContent:
+
+    @renderer(template='slots/above', layout_name=None)
+    def __call__(self, request: Request, *, view: Any, context: Any, items):
+        return {
+            'items': [
+                item(request, manager=self, view=view, context=context)
+                for item in items
+            ]
+        }
+
+
+@subslots.register({"manager": AboveContent}, name='messages')
+@renderer(template='slots/messages', layout_name=None)
+def messages(
+        request: Request, manager: AboveContent, view: Any, context: Any):
+    flash = request.get(SessionMessages)
+    return {
+        'messages': list(flash)
+    }
+
+
+@subslots.register({'manager': AboveContent}, name='crumbs')
+@renderer(template='slots/breadcrumbs', layout_name=None)
+def breadcrumbs(
+        request: Request, *, manager: AboveContent, view: Any, context: Any):
+    node = context
+    parents = deque()
+    while node is not None:
+        if type(node) is Located:
+            parents.appendleft((node.__path__, node))
+            node = node.__parent__
+        else:
+            node = None
+
+    return {
+        'crumbs': parents
+    }
+
+@subslots.register({"manager": AboveContent}, name='identity')
+@ondemand
+def identity(who_am_i: User, *, context):
+    if who_am_i is None:
+        return ("<div class='container alert alert-secondary'>"
+                "Not logged in.</div>")
+    permissions = gather_permissions(who_am_i, context)
+    return ("<div class='container alert alert-info'>"
+            f"You are logged in as {escape(who_am_i.id)} "
+            f"({', '.join(permissions)})</div>")

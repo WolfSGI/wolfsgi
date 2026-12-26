@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wolfsgi.form"
+version = "0.1"
+description = "Forms for the sites of wolf, with deform."
+readme = "README.md"
+authors = [
+    {name = "Souheil Chelfouh", email = "trollfot@gmail.com"},
+]
+requires-python = ">=3.13"
+classifiers = ["License :: OSI Approved :: MIT License"]
+dependencies = [
+  "deform",
+  "colander",
+  "fct_annotate >= 0.3",
+  "html_resources >= 0.1",
+  "http_session >= 0.4",
+  "wolfsgi.wsgi",
+]
+
+[project.urls]
+Repository = "https://github.com/WolfSGI/wolfsgi"
+Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/form/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = [
+    'pytest',
+    'webtest'
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# `wolfsgi` is shared by several packages: it has no `__init__.py`.
+namespaces = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

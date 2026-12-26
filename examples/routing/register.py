@@ -1,0 +1,71 @@
+import colander
+import deform
+
+from wolfsgi.core.resolvers.routing import Router
+from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi import Request, Response
+from wolfsgi.form import Form, trigger
+from sqlmodel import Session, exists, select
+from .models import Person
+
+
+routes = Router()
+
+
+def UniqueEmail(node, value):
+    request: Request = node.bindings['request']
+    sqlsession = request.get(Session)
+    if sqlsession.exec(select(exists().where(Person.email == value))).one():
+        raise colander.Invalid(node, "Email already in use.")
+
+
+class RegistrationSchema(colander.Schema):
+
+    name = colander.SchemaNode(
+        colander.String(),
+        title="Name",
+        missing=None
+    )
+
+    email = colander.SchemaNode(
+        colander.String(),
+        title="Email",
+        validator=colander.All(colander.Email(), UniqueEmail),
+        missing=colander.required
+    )
+
+    age = colander.SchemaNode(
+        colander.Integer(),
+        title="Age",
+        missing=colander.required,
+        validator=colander.Range(
+            min=18,
+            min_err="You need to be at least 18 years old")
+    )
+
+    password = colander.SchemaNode(
+        colander.String(),
+        validator=colander.Length(min=5),
+        missing=colander.required,
+        widget=deform.widget.CheckedPasswordWidget(redisplay=True),
+        description="Type your password and confirm it",
+    )
+
+
+@routes.register('/register')
+class Register(Form):
+
+    def get_schema(self, request, *, context):
+        return RegistrationSchema()
+
+    @trigger(name='login', title='Login')
+    def save(self, request, data, *, context):
+        form = self.get_form(request, context=context)
+        appstruct = form.validate(data)
+
+        sqlsession = request.get(Session)
+        sqlsession.add(Person(**appstruct))
+
+        flash = request.get(SessionMessages)
+        flash.add('Account created.', type="info")
+        return Response.redirect(request.application_uri)

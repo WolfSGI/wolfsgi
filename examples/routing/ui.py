@@ -1,0 +1,89 @@
+from html import escape
+from typing import Any
+from wolfsgi.wsgi.rendering.ui import (
+    SlotRegistry, LayoutRegistry, SubSlotRegistry)
+from wolfsgi.wsgi.rendering import renderer
+from wolfsgi.core.decorators import ondemand
+from wolfsgi.wsgi import Request
+from wolfsgi.wsgi.flash import SessionMessages
+from authsources.identity import User
+from .actions import Actions
+from .login import Login
+
+
+slots = SlotRegistry()
+layouts = LayoutRegistry()
+subslots = SubSlotRegistry()
+
+
+@layouts.register(..., name="")
+@renderer(template='layout', layout_name=None)
+def default_layout(
+        request: Request,
+        view: Any,
+        context: Any,
+        name: str,
+        content: str):
+    return {'content': content}
+
+
+@slots.register(..., name='actions')
+@renderer(template='slots/actions', layout_name=None)
+def actions(request: Request, view: Any, context: Any, *, items):
+    registry = request.get(Actions)
+    matching = registry.match_grouped(request, view, context)
+    evaluated = []
+    for name, action in matching.items():
+        if not action.__evaluate__(request, view, context):
+            result = action(request, view, context)
+            evaluated.append((action.__metadata__, result))
+    return {
+        "actions": evaluated
+    }
+
+
+@slots.register(..., name='above_content')
+class AboveContent:
+
+    @renderer(template='slots/above', layout_name=None)
+    def __call__(self,
+                 request: Request,
+                 view: Any,
+                 context: Any,
+                 *,
+                 items):
+        return {
+            'items': [
+                item(request, manager=self, view=view, context=context)
+                for item in items
+            ]
+        }
+
+
+@subslots.register({"manager": AboveContent}, name='messages')
+@renderer(template='slots/messages', layout_name=None)
+def messages(
+        request: Request, manager: AboveContent, view: Any, context: Any):
+    flash = request.get(SessionMessages)
+    return {
+        'messages': list(flash)
+    }
+
+
+@subslots.register({"manager": AboveContent}, name='identity')
+@ondemand
+def identity(who_am_i: User):
+    if who_am_i is None:
+        return ("<div class='container alert alert-secondary'>"
+                "Not logged in.</div>")
+    return ("<div class='container alert alert-info'>"
+            f"You are logged in as {escape(str(who_am_i.id))}</div>")
+
+
+@slots.register({"view": Login}, name='sneaky')
+def sneaky(request: Request,
+           view: Login,
+           context: Any,
+           *,
+           items) -> str:
+    return "I show up only on the Login page."

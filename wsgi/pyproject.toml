@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wolfsgi.wsgi"
+version = "0.1"
+description = "The applications of wolf, on a WSGI server: sites and APIs."
+readme = "README.md"
+authors = [
+    {name = "Souheil Chelfouh", email = "trollfot@gmail.com"},
+]
+requires-python = ">=3.13"
+classifiers = ["License :: OSI Approved :: MIT License"]
+dependencies = [
+  "authsources >= 0.5",
+  "beartype",
+  "chameleon_rs",
+  "html_resources >= 0.1",
+  "http_session >= 0.4",
+  "kettu >= 0.6",
+  "signature_registries >= 0.2",
+  "structlog",
+  "svcs >= 26.1",
+  "wolfsgi.core",
+  "wrapt",
+]
+
+[project.urls]
+Repository = "https://github.com/WolfSGI/wolfsgi"
+Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/wsgi/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = [
+    'pytest',
+    'webtest',
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# `wolfsgi` is shared by several packages: it has no `__init__.py`.
+namespaces = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

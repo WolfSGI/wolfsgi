@@ -1,0 +1,24 @@
+ZODB
+aiosqlite
+colander
+granian
+http_session_file >= 0.3.1
+minicli
+pydantic
+pyhamcrest
+redis == 5.1.1
+rq
+sqlmodel
+transaction
+websockets
+strawberry-graphql
+sfdb == 0.1.0
+deform@git+https://github.com/Pylons/deform.git@3977582583d8982d3931b1eacf63c4de4841726e
+jsonschema_colander@git+https://github.com/novareto/jsonschema_colander.git
+-e ../core
+-e ../wsgi
+-e ../asgi
+-e ../sql[asyncio]
+-e ../form
+-e ../jwt
+git+https://github.com/WolfSGI/ticketed_filestore.git#egg=ticketed_filestore

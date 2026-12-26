@@ -1,0 +1,19 @@
+<html>
+  <head>
+    <link href="data:image/x-icon;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQEAYAAABPYyMiAAAABmJLR0T///////8JWPfcAAAACXBIWXMAAABIAAAASABGyWs+AAAAF0lEQVRIx2NgGAWjYBSMglEwCkbBSAcACBAAAeaR9cIAAAAASUVORK5CYII=" rel="icon" type="image/x-icon" />
+  </head>
+  <body>
+    <article i18n:domain="example">
+      <form novalidate="novalidate"
+            data-upload="true"
+            method="POST"
+            action="${request.uri()}">
+        <script role="existingFiles" type="application/json"
+                tal:content="structure existing_files_json">
+        </script>
+        <input type="file" id="myFile" name="filename" />
+        <input type="submit" />
+      </form>
+    </article>
+  </body>
+</html>

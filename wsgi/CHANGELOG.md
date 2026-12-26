@@ -1,0 +1,111 @@
+# Changelog
+
+## 0.1 (unreleased)
+
+The first version. This tells what changed since 2026-12-25, for the
+applications made with an earlier version of the `wolf` repository. The services,
+the resolvers and the parsers are in
+[the changelog of wolfsgi.core](../core/CHANGELOG.md).
+
+### Breaking changes
+
+**Modules**
+
+- The `wolf` package doesn't exist anymore. A WSGI application needs
+  `wolfsgi.wsgi`, that installs `wolfsgi.core`:
+
+  | Before | Now |
+  |--------|-----|
+  | `wolf.app`, `wolf.app.request`, `wolf.app.response`, `wolf.app.nodes`: `Application`, `Request`, `Response`, `FileWrapperResponse`, `Mapping`, `Node` | `wolfsgi.wsgi` |
+  | `wolf.app.middlewares` | `wolfsgi.wsgi.middlewares` |
+  | `wolf.app.render`, `wolf.rendering` | `wolfsgi.wsgi.rendering` |
+  | `wolf.app.services.auth`, `flash`, `resources` | `wolfsgi.wsgi.auth`, `flash`, `resources` |
+  | `wolf.wsgi.hosts`, `wolf.wsgi.proxy` | `wolfsgi.wsgi.hosts`, `wolfsgi.wsgi.proxy` |
+
+- The names of the loggers are those of the new modules, like
+  `wolfsgi.wsgi.application`. The keys of the environ start with `wolfsgi.`
+  too.
+
+**Request**
+
+- `request.context` is renamed `request.services`.
+- `with request(registry)` is replaced by `with request.bind(registry)`.
+- Without its services, `request.get` raises a `RuntimeError`, instead of a
+  `NotImplementedError`.
+- `accept`, `accept_language`, `authorization`, `content_length`, `range` and
+  the `if_*` are read from `request.headers`: `request.headers.accept`. The
+  `if_*` that are missing are `None`.
+- `Request` doesn't accept `response_cls` as an argument anymore: this is an
+  attribute of the class. Give your own class to the application, with
+  `Application(request_cls=MyRequest)`.
+
+**Response**
+
+- `Response.to_json(200, data)` is replaced by `Response.json(data)`.
+- `Response.html(200, body)` is replaced by `Response.html(body)`.
+- In `Response.html`, `Response.json` and `Response.redirect`, `status` and
+  `headers` are given by name: `Response.redirect(url, status=302)`. The
+  former `code` is named `status`.
+- `Response.redirect` doesn't accept a `body` anymore, and needs a location.
+- `FileWrapperResponse` is a `Response`. Its file is in `body`, and its
+  `block_size` is given by name.
+- A response without a body is empty. It used to have the description of its
+  status.
+
+**HTTP sessions and authorization**
+
+- `HTTPSession` saves the HTTP session for any response, a 4xx included. It
+  only used to save it below 400. An error still prevents it.
+- Without a `TTL`, the cookie of the HTTP session lasts as long as the
+  sessions of the store, instead of one hour.
+- This cookie is only sent to the host that gave it. Set `domain` to share it
+  with the subdomains.
+- The id of the HTTP session changes when a user logs in or out.
+- `Protected` leaves open the login page, and what is under it.
+
+**Rendering**
+
+- A layout is called with `view` and `context` by name: its parameters must
+  have these names. Its template receives those of the page, as the templates
+  of the slots do. They don't have to be returned anymore.
+- The `resources` of `UI` are given in the order of the page, in a list. A
+  `set` raises a `TypeError`.
+
+**Nodes**
+
+- An unexpected error in any node, like a `Mapping`, becomes a 500. It used to
+  be raised again, for the server. Override `handle_exception` to return
+  `None`, and it still is.
+- In a `Mapping`, an application under `/` is found for a path that starts with
+  two slashes, like `//page`. It was a 404.
+
+### New features
+
+- `HTTPSession` warns when it has no `salt`: the HTTP sessions are lost at
+  each restart.
+- `app.errors` has the answers of an application to the errors, by type:
+  `@app.errors.register(IntegrityError)`, or by status:
+  `@app.errors.register(404)`. A handler receives the request and
+  the error, once the services are closed. Without any, nothing changes: the
+  errors are described in plain text. See
+  [the errors](docs/nodes.md#the-errors).
+- `Response.error(409, "It already exists.")` describes an error in plain text,
+  and `Response.from_httperror(error)` a `HTTPError`. The errors of an
+  application are made by its own `response_cls`: override `error` to give them
+  another format.
+- `ResourceManager` answers 304, without the file, when the browser already has
+  it. The browser asks each time, unless another `cache_control` is given:
+  `ResourceManager(repository, "/static", cache_control="max-age=3600")`.
+- `ResourceManager` answers 412 when the condition of `If-Match` or
+  `If-Unmodified-Since` is not met.
+- `FileWrapperResponse`, and so `ResourceManager`, sends the part of a file that
+  is asked for with `Range`: a download can be resumed, and a browser can move
+  in a video. This is for a `Path`. `Accept-Ranges` changes it: `none` always
+  sends the whole file, and `bytes` allows it for a `BytesIO`. See
+  [sending a file](docs/response.md#sending-a-file).
+- `FileWrapperResponse` reads blocks of 64 KB by default, instead of 4 KB: a
+  large file is sent faster. `block_size` changes it.
+- `TrustedHosts`, a WSGI middleware in `wolfsgi.wsgi.hosts`, answers 400 to any
+  other host: `TrustedHosts(app, hosts=("example.com", ".example.org"))`.
+- A static file that changes while the application is running is sent whole:
+  its `Content-Length` was the one of the start.

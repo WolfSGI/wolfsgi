@@ -1,0 +1,51 @@
+from abc import ABC, abstractmethod
+from signature_registries import Registry, by_order
+from wolfsgi.core.resolvers import Located
+
+
+NOT_FOUND = object()
+
+
+class ConsumerRegistry(Registry):
+
+    def consumers_for(self, obj: object):
+        for consumer in self.lookup(obj, sorter=by_order):
+            yield consumer(obj)
+
+
+base_consumers = ConsumerRegistry()
+
+
+class BaseConsumer(ABC):
+
+    def __init__(self, context):
+        self.context = context
+
+    @abstractmethod
+    def resolve(self, obj, name: str, request):
+        ...
+
+    def __call__(self, request, obj, stack):
+        name = stack.popleft()
+        found = self.resolve(obj, name, request)
+        if found is NOT_FOUND:
+            # Nothing was found, we restore the stack.
+            stack.appendleft(name)
+            return False, obj, stack
+
+        resolved = Located(
+            found, parent=self.context, path=f"/{name}", id=name)
+        return True, resolved, stack
+
+
+@base_consumers.register((object,), order=999)
+class ItemConsumer(BaseConsumer):
+    """Default path consumer: it looks for the items that an object contains.
+    """
+    def resolve(self, obj, name, request):
+        if hasattr(obj, '__getitem__'):
+            try:
+                return obj[name]
+            except (KeyError, TypeError):
+                pass
+        return NOT_FOUND

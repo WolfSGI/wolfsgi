@@ -1,0 +1,84 @@
+# Changelog
+
+## 0.1 (unreleased)
+
+The first version. This tells what changed since 2026-12-25, for the
+applications made with an earlier version of the `wolf` repository. Those that
+run on a WSGI server have to read [that of wolfsgi.wsgi](../wsgi/CHANGELOG.md)
+too.
+
+### Breaking changes
+
+**Modules**
+
+- The `wolf` package doesn't exist anymore. What doesn't depend on the server is
+  here:
+
+  | Before | Now |
+  |--------|-----|
+  | `wolf.app.services.post`, `translation` | `wolfsgi.core.services.post`, `translation` |
+  | `wolf.app.container`, `decorators`, `errors`, `events`, `parsers`, `pluggability` | the same names in `wolfsgi.core` |
+  | `wolf.abc.resolvers`, `wolf.app.resolvers`, `wolf.resolvers` | `wolfsgi.core.resolvers` |
+  | `wolf.abc`, `wolf.json`, `wolf.pipeline`, `wolf.utils` | the same names in `wolfsgi.core` |
+
+- In `wolfsgi.core.resolvers`:
+  - `RouteResolver` and `Router` in `routing`
+  - `TrajectResolver`, `ContextRegistry` and `ViewRegistry` in `traject`
+  - `TraversingResolver` and `Publisher` in `traversing`
+  - `Params`, `Extra` and `Located` at its root
+- `wolf.container` is removed.
+- `wolf.abc.identity` is removed, with its `anonymous` user. Without a user,
+  `request.get(User, default=None)` returns `None`.
+- The names of the loggers are those of the new modules, like
+  `wolfsgi.core.application`.
+
+**Services**
+
+- A service that saves the data of the request when it is closed, or that does
+  something that can't be undone, has to declare it on its factory, with
+  `@closing(Phase.COMMIT)` or `@closing(Phase.AFTER_COMMIT)`. It then receives
+  the error of the request, a `HTTPError` included, and can give up. The
+  others are closed as if nothing had failed. See
+  `wolfsgi.core.container`.
+- `PostOffice` sends the mails after the SQL commit, in `Phase.AFTER_COMMIT`,
+  and doesn't send those of a request that failed. A `HTTPError` is a failure:
+  return a response to refuse something and still send them.
+- When a service fails while it is closed, like a SQL commit, the client
+  receives a 500. The error was only logged.
+- The phases don't concern what a middleware saves, before the services are
+  closed: the HTTP session, or the transaction of the `transaction` module.
+
+**Resolvers**
+
+- `register`, in the registries of the contexts and the views, takes `methods`
+  before `pipeline`, as `Router` does.
+- The path of a request is not decoded twice by `TraversingResolver`: `%2541`
+  is `%41`, not `A`.
+- Two views for the same path and the same method, with the same requirements
+  and the same priority, raise a `ValueError`, when they are registered or
+  merged. The second one was never used. The same goes for the factories of
+  `ContextRegistry`.
+
+**Parsers and cookies**
+
+- The `content_type` of an uploaded file is a string, not bytes.
+- `wolfsgi.core` requires kettu 0.6. A `%` in the value of a cookie is
+  written `%25`: if you encoded your values before giving them to
+  `response.cookies`, don't anymore.
+
+### New features
+
+- `request.url_for` returns the URL of a view, with any resolver.
+- `TraversingResolver.path_for` is available.
+- `TrajectResolver.path_for` accepts the `parent` of the target.
+- `TrajectResolver.path_for` finds the URLs through the factories that are
+  registered for a parent of a class, as the requests do. If one of them is a
+  shorter way to the target than those used until now, the URL changes. It also
+  accepts the factories that announce a union, or a parent of the target.
+- The factories of `ContextRegistry` can have their annotations as text, with
+  `from __future__ import annotations`: no URL was found through them. A name
+  that is only imported under `TYPE_CHECKING` is now a `NameError`, when the
+  factory is registered.
+- A form with files whose boundary is between quotes, like
+  `boundary="----=_Part_1"`, is read. It was a 400 for these clients, often
+  written in Java.

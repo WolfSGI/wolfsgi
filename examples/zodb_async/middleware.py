@@ -1,0 +1,75 @@
+import typing as t
+import structlog
+from functools import wraps
+from contextlib import contextmanager
+from dataclasses import dataclass
+from collections.abc import Iterator
+from wolfsgi.core.pluggability import Installable
+from wolfsgi.wsgi import Request, Response
+from ZODB import DB, Connection
+from transaction import Transaction, TransactionManager
+
+
+logger = structlog.get_logger("examples.zodb_async")
+
+
+@dataclass(kw_only=True)
+class TransactionMiddleware:
+    """Commit the transaction of the view, whatever the status of its response.
+
+    It is that of the `transaction` module, not a SQL one. An error aborts it,
+    a `HTTPError` included. So does `Transaction.doom`.
+
+    This is done here, before the services are closed: not in `Phase.COMMIT`.
+    """
+
+    factory: t.Callable[[], TransactionManager] = (
+        lambda: TransactionManager(explicit=True)
+    )
+
+    def __call__(self, handler):
+        @wraps(handler)
+        def middleware(request: Request, *args, **kwargs) -> Response:
+            manager = self.factory()
+            request.services.register_local_value(TransactionManager, manager)
+
+            txn = manager.begin()
+            request.services.register_local_value(Transaction, txn)
+            try:
+                response = handler(request, *args, **kwargs)
+                if txn.isDoomed():
+                    logger.info('Aborted: transaction is doomed.')
+                    txn.abort()
+                else:
+                    txn.commit()
+                return response
+            except Exception:
+                txn.abort()
+                logger.info('Transaction aborted: an exception occured.')
+                raise
+
+        return middleware
+
+
+@dataclass(kw_only=True)
+class ZODB(Installable):
+
+    db: DB
+
+    def install(self, application):
+        application.services.register_factory(
+            Connection, self.zodb_connection)
+
+    @contextmanager
+    def zodb_connection(self, svcs_container) -> Iterator[Connection]:
+        transaction_manager = svcs_container.get(TransactionManager)
+        conn = self.db.open(transaction_manager)
+        logger.info('ZODB connection opened.')
+        try:
+            yield conn
+        except Exception:
+            # maybe log.
+            raise
+        finally:
+            conn.close()
+            logger.info('ZODB connection closed.')

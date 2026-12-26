@@ -1,0 +1,4 @@
+fakeredis
+httpx
+pytest
+webtest

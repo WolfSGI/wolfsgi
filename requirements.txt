@@ -1,1 +1,7 @@
--e .[test]
+deform@git+https://github.com/Pylons/deform.git@3977582583d8982d3931b1eacf63c4de4841726e
+-e ./core[test]
+-e ./wsgi[test]
+-e ./asgi[test]
+-e ./sql[test]
+-e ./form[test]
+-e ./jwt[test]

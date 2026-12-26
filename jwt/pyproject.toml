@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wolfsgi.jwt"
+version = "0.1"
+description = "Signed tokens, for wolf."
+readme = "README.md"
+authors = [
+    {name = "Souheil Chelfouh", email = "trollfot@gmail.com"},
+]
+requires-python = ">=3.13"
+classifiers = ["License :: OSI Approved :: MIT License"]
+dependencies = [
+  "wolfsgi.core",
+  "pyjwt[crypto]",
+  "structlog",
+]
+
+[project.urls]
+Repository = "https://github.com/WolfSGI/wolfsgi"
+Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/jwt/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = [
+    'pytest',
+    'webtest'
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# `wolfsgi` is shared by several packages: it has no `__init__.py`.
+namespaces = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
