@@ -77,16 +77,27 @@ class Answer:
 
     def __init__(
             self,
-            format: Format,
+            format: type[Format] | None,
+            options: Mapping[str, Any],
             status: HTTPCode,
             responses: Mapping[int, Any] | None):
-        self.format = format
+        if format is not None:
+            self.format = format(**options)
+        elif options:
+            raise TypeError(
+                f"Without a format, there is no option {', '.join(options)}.")
+        else:
+            self.format = None
         self.status = status
         self.responses = responses or {}
 
     def make(self, request: BaseRequest, content: Any) -> BaseResponse:
         if isinstance(content, BaseResponse):
             return content
+        if self.format is None:
+            if content is not None:
+                raise TypeError(f"Unable to render type: {type(content)}.")
+            return request.response_cls(self.status)
         response = request.response_cls(
             self.status, self.format.render(request, content))
         response.headers.content_type = self.format.content_type
@@ -111,7 +122,7 @@ def find_answer(view: Callable) -> Answer | None:
 
 
 def responds(
-        format: type[Format], /, *,
+        format: type[Format] | None, /, *,
         status: HTTPCode = 200,
         responses: Mapping[int, Any] | None = None,
         **options) -> Callable:
@@ -124,10 +135,16 @@ def responds(
     The view returns some data, sent with this `status`. A `Response` is left
     untouched: this is how a view chooses another status.
 
+    Without a format, the view returns None, and the response has no body::
+
+        @responds(None, status=204)
+        def delete_hero(request) -> None:
+            ...
+
     The options are those of the format. The `responses` are the other answers
     of the view, by status: they are only a description.
     """
-    answer = Answer(format(**options), status, responses)
+    answer = Answer(format, options, status, responses)
 
     def answering(wrapped, instance, args, kwargs) -> BaseResponse:
         return answer.make(args[0], wrapped(*args, **kwargs))

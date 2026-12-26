@@ -78,6 +78,9 @@ too.
 
 ### New features
 
+- `@responds` writes what a view returns in a format: JSON, CSV, a body that is
+  already written, or a format of the application. See
+  [the formats](docs/formats.md).
 - `request.params` and `request.extra`: the dicts that `request.get(Params)`,
   `request.get(Extra)` and `@ondemand` give. They are not services created at
   each request anymore, unless something asks for them. An error handler can

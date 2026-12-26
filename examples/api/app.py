@@ -126,9 +126,9 @@ async def login(request: Request, data: Data):
 
 
 @router.register("/logout", methods=["POST"])
-async def logout(request):
+@responds(None, status=204)
+async def logout(request) -> None:
     authenticator.forget(request)
-    return Response(204)
 
 
 @router.register("/heroes")

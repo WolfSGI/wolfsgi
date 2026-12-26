@@ -6,7 +6,7 @@ from wolfsgi.core.decorators import Answer, find_dependencies
 
 def responds(format, /, *, status=200, responses=None, **options):
     """The `responds` of wolf, for any kind of view."""
-    answer = Answer(format(**options), status, responses)
+    answer = Answer(format, options, status, responses)
 
     def answering(wrapped, instance, args, kwargs):
         return answer.make(args[0], wrapped(*args, **kwargs))

@@ -5,6 +5,8 @@ What the applications of wolf share, on a WSGI or an ASGI server.
 1. [Resolvers](resolvers.md): finding the view, and the URL of a view.
 2. [Services](services.md): the container, the closing phases, writing a
    component, the mails and the translations.
+3. [Formats](formats.md): what a view returns, in JSON, in CSV, or in a format
+   of yours.
 
 Start with `RouteResolver`, then the services. The request, the responses and
 the middlewares depend on the server: see

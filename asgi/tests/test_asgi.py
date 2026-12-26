@@ -652,6 +652,55 @@ def test_json(app, view):
     assert call(app, path="/unknown").status_code == 500
 
 
+def test_without_a_format(app):
+    register = app.resolver.router.register
+
+    @register("/async", methods=["DELETE"])
+    @responds(None, status=204)
+    async def async_view(request) -> None:
+        """Nothing to answer."""
+
+    @register("/sync", methods=["DELETE"])
+    @responds(None, status=204)
+    def sync_view(request) -> None:
+        """Nothing to answer."""
+
+    @register("/wrong", methods=["DELETE"])
+    @responds(None, status=204)
+    async def wrong(request):
+        return {"name": "Ana"}
+
+    for path in ("/async", "/sync"):
+        response = call(app, "DELETE", path=path)
+        assert (response.status_code, response.content) == (204, b"")
+        assert "content-type" not in response.headers
+    assert call(app, "DELETE", path="/wrong").status_code == 500
+
+
+def test_raw_streams(app):
+    """An async generator, or an ordinary one: both are sent as they come."""
+    register = app.resolver.router.register
+
+    async def async_rows():
+        for number in range(3):
+            yield f"{number}\n".encode()
+
+    @register("/async")
+    @responds(formats.Raw, content_type="text/csv")
+    async def async_view(request):
+        return async_rows()
+
+    @register("/sync")
+    @responds(formats.Raw, content_type="text/csv")
+    def sync_view(request):
+        return (f"{number}\n".encode() for number in range(3))
+
+    for path in ("/async", "/sync"):
+        response = call(app, path=path)
+        assert response.text == "0\n1\n2\n"
+        assert response.headers["content-type"] == "text/csv"
+
+
 def test_cors():
     policy = CORSPolicy(origin="https://app.test", allow_headers=["X-Key"])
     app = Application(middlewares=(CORS(policy=policy),))

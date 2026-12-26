@@ -6,5 +6,6 @@
 The README <start>
 resolvers
 services
+formats
 changelog
 ```

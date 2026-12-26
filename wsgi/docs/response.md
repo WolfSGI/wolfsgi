@@ -28,6 +28,9 @@ assert client.get("/books/1").json == {"title": "Dune"}
 assert client.get("/books/2", status=404).text == "No such book."
 ```
 
+To return some data, and let a decorator make the response, see
+[the formats](../../core/docs/formats.md).
+
 ## Concepts
 
 ### Answering or refusing

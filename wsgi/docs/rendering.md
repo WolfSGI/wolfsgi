@@ -37,17 +37,15 @@ assert client.get("/data").json == {"answer": 42}
 
 ### Two decorators
 
-`@responds` makes the `Response`, in a format:
+`@responds` makes the `Response`, in a format. `@renderer` fills a template from a
+dict, or puts a string in a layout: it gives **a string**, and is put under
+`@responds(formats.HTML)`.
 
-| Format         | The view returns | Its options |
-|----------------|------------------|-------------|
-| `formats.JSON` | a dict or a list | |
-| `formats.HTML` | a string         | `resources`: those of [the page](#the-resources-of-a-page) |
-| `formats.CSV`  | some rows: lists, or dicts with `columns` | `columns`, `delimiter` |
-| `formats.Raw`  | a body: some text, some bytes or a stream | `content_type`, required |
-
-`@renderer` fills a template from a dict, or puts a string in a layout. It gives
-**a string**: put it under `@responds(formats.HTML)`.
+| Decorator                 | The view returns | It gives |
+|---------------------------|------------------|----------|
+| `@responds(formats.HTML)` | a string         | a `Response`, with the [resources](#the-resources-of-a-page) of the page |
+| `@responds(formats.JSON)` | a dict or a list | a `Response` |
+| `@renderer`               | a dict, for a template, or a string | a string |
 
 They leave a `Response` untouched: a view can return a redirection instead of
 its content.
@@ -55,72 +53,10 @@ its content.
 Their order, from the top: `register`, `@responds`, `@renderer`, `@ondemand`,
 then the view.
 
-### The status
-
-It is a 200, unless `@responds` has another one. A view that has several returns
-a `Response` for the others:
-
-```python
-stored = {}
-
-
-@route("/heroes/{name}", methods=["PUT"])
-@responds(formats.JSON, status=201)
-def put_hero(request):
-    name = request.params["name"]
-    if name in stored:
-        return Response.json({"name": name})
-    stored[name] = True
-    return {"name": name}
-
-
-assert client.put("/heroes/Ana").status_int == 201
-assert client.put("/heroes/Ana").status_int == 200
-```
-
-### Your own format
-
-It is a class with a `serialize` method, made once for each view with the options
-of `@responds`:
-
-```python
-from kettu.headers import ContentType
-
-
-class Lines(formats.Format):
-    content_type = ContentType("text/plain", {"charset": "utf-8"})
-
-    def __init__(self, *, separator="\n"):
-        self.separator = separator
-
-    def serialize(self, data):
-        return self.separator.join(data)
-
-
-@route("/names")
-@responds(Lines, separator=", ")
-def names(request):
-    return ["Ana", "Zorro"]
-
-
-assert client.get("/names").text == "Ana, Zorro"
-```
-
-If the body depends on the request, write `render(self, request, data)` too. This
-is what `formats.HTML` does, to add the URLs of its resources.
-
-### Without a request
-
-`serialize` works anywhere: to write a file, to attach it to a mail, or for a
-view that makes its own `Response`.
-
-```python
-export = formats.CSV(columns=("name", "age"))
-Path("heroes.csv").write_text(
-    export.serialize([{"name": "Ana", "age": 3}]), newline="")
-
-assert Path("heroes.csv").read_bytes() == b"name,age\r\nAna,3\r\n"
-```
+**[The formats](../../core/docs/formats.md) have their own page**: the status, the
+CSV, the streams, using a format without a request, writing yours. All of it is
+true for `formats.HTML` too. This page is about what a site adds: the templates
+and the resources.
 
 ### `UI`
 
@@ -397,16 +333,15 @@ assert client.get("/actions").json == {"Go home": "http://localhost/"}
 
 ### `wolfsgi.wsgi.rendering`
 
-- `responds(format, *, status=200, responses=None, **options)`: the options are
-  those of the format. The `responses` only describe the other answers.
-- `formats`: `JSON`, `HTML`, `CSV`, `Raw`, and `Format` to make another one.
-  - `serialize(data)`: the data in this format. The only method to write.
-  - `render(request, data)`: the body of a response. By default, `serialize`.
+- `responds(format, *, status=200, responses=None, **options)`: see
+  [the formats](../../core/docs/formats.md#api).
+- `formats`: those of `wolfsgi.core.formats`, and `HTML(*, resources=None)`. Its
+  `serialize` gives the page as it is, its `render` adds the resources.
 - `renderer`, or `renderer(template=None, layout_name="")`: the template is a
   name of the `UI`, or a template itself. With a name or a layout, a `UI` is
   required.
 
-They work on functions and on methods.
+The decorators work on functions and on methods.
 
 ### `wolfsgi.wsgi.rendering.ui`
 

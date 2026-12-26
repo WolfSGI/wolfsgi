@@ -51,6 +51,23 @@ def test_a_response_is_left_untouched(request_):
         lambda request: finished)(request_) is finished
 
 
+def test_without_a_format(request_):
+    assert answer(request_, None, None, status=204) == (204, None, None)
+    assert answer(request_, BaseResponse(202, "a"), None, status=204) == (
+        202, None, "a")
+    # Even an empty one: something is wrong in the view.
+    for data in ({}, "", {"name": "Ana"}):
+        with pytest.raises(TypeError, match="Unable to render type"):
+            answer(request_, data, None, status=204)
+    with pytest.raises(TypeError, match="no option columns"):
+        responds(None, status=204, columns=("name",))
+
+    view = responds(None, status=204, responses={404: "Unknown."})(id)
+    found = find_answer(view)
+    assert (found.format, found.status) == (None, 204)
+    assert found.responses == {404: "Unknown."}
+
+
 def test_a_tuple_is_some_data(request_):
     assert answer(request_, ([1], [2]), formats.CSV)[::2] == (
         200, "1\r\n2\r\n")

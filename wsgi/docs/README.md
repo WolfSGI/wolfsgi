@@ -17,6 +17,8 @@ The rest is in [the documentation of wolfsgi.core](../../core/docs/README.md):
   view.
 - [Services](../../core/docs/services.md): the container, the closing phases,
   and writing a component.
+- [Formats](../../core/docs/formats.md): `@responds`, JSON, CSV, and writing
+  a format.
 
 To start, read the request, the response and `RouteResolver` in the resolvers.
 The rest can wait until you need it.
