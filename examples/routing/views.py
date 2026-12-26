@@ -3,7 +3,7 @@ from kettu.headers import Query
 from authsources.identity import User
 from wolfsgi.core.resolvers.routing import Router
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.wsgi.rendering import html, json, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.core.services.post import Mailman
 from wolfsgi.wsgi import Application, Request, Response
 
@@ -21,7 +21,7 @@ routes = Router()
 
 
 @routes.register('/')
-@html
+@responds(formats.HTML)
 @renderer(template='views/index')
 def index(request):
     return {
@@ -30,7 +30,7 @@ def index(request):
 
 
 @routes.register('/test/ondemand')
-@html
+@responds(formats.HTML)
 @renderer
 @ondemand
 def ondemand(root: Application):
@@ -38,14 +38,14 @@ def ondemand(root: Application):
 
 
 @routes.register('/test/bare')
-@html
+@responds(formats.HTML)
 @renderer(layout_name=None)
 def bare(request):
     return "This is my bare view"
 
 
 @routes.register('/test/json')
-@json
+@responds(formats.JSON)
 def json_view(request):
     return {"key": "value"}
 
@@ -53,7 +53,7 @@ def json_view(request):
 @routes.register(
     '/test/negotiate',
     requirements={"request": ContentTypeMatcher('application/json')})
-@json
+@responds(formats.JSON)
 def test_json_negotiation(request):
     return {"key": "value"}
 
@@ -62,7 +62,7 @@ def test_json_negotiation(request):
     '/test/negotiate',
     priority=1,
     requirements={"request": ContentTypeMatcher('text/html')})
-@html
+@responds(formats.HTML)
 def test_html_negotiation(request):
     return "key : value"
 
@@ -77,7 +77,7 @@ def some_pipe(handler):
 
 
 @routes.register('/test/filtered', pipeline=(some_pipe,))
-@html
+@responds(formats.HTML)
 @renderer
 def filtered(request):
     return "This is my filtered view"
@@ -89,7 +89,7 @@ def test2(request):
 
 
 @routes.register('/test/mailer')
-@html
+@responds(formats.HTML)
 def mail(request):
     mailman = request.get(Mailman)
     mailman.post(

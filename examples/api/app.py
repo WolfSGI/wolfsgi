@@ -17,7 +17,8 @@ from sqlmodel import Field, Session, SQLModel, func, select
 from wolfsgi.asgi import (
     Application, Request, Response, WebSocketResponse, in_thread)
 from wolfsgi.asgi.auth import SessionAuthenticator
-from wolfsgi.asgi.decorators import json, ondemand
+from wolfsgi.asgi.decorators import ondemand, responds
+from wolfsgi.core import formats
 from wolfsgi.asgi.middlewares import CORS, HTTPSession, NoAnonymous
 from wolfsgi.sql.asyncio import AsyncSession, AsyncSQLDatabase
 from wolfsgi.sql import SQLDatabase
@@ -113,7 +114,7 @@ async def sign_up(data: Data, sqlsession: AsyncSession):
 
 
 @router.register("/login", methods=["POST"])
-@json
+@responds(formats.JSON)
 @ondemand
 async def login(request: Request, data: Data):
     source_id, user = await authenticator.challenge(
@@ -131,7 +132,7 @@ async def logout(request):
 
 
 @router.register("/heroes")
-@json
+@responds(formats.JSON)
 @ondemand
 async def heroes(sqlsession: AsyncSession):
     found = await sqlsession.exec(select(Hero))
@@ -148,7 +149,7 @@ async def add_hero(data: Data, sqlsession: AsyncSession):
 
 
 @router.register("/statistics")
-@json
+@responds(formats.JSON)
 @ondemand
 def statistics(user: User, sqlsession: Session):
     """A sync view: it runs in a thread, with a sync SQL session."""
@@ -157,7 +158,7 @@ def statistics(user: User, sqlsession: Session):
 
 
 @router.register("/slow")
-@json
+@responds(formats.JSON)
 async def slow(request):
     """Many of them can wait at the same time, in a single thread."""
     await asyncio.sleep(0.1)
@@ -165,7 +166,7 @@ async def slow(request):
 
 
 @router.register("/upload", methods=["POST"])
-@json
+@responds(formats.JSON)
 @ondemand
 async def upload(data: Data):
     return {name: getattr(value, "size", value) for name, value in data.form}

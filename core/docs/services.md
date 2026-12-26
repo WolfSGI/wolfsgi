@@ -299,7 +299,7 @@ Each parameter is, in this order:
 Without a default, a missing service is an error, even if the annotation accepts
 `None`. The positional arguments are ignored: ask for the request with
 `request: Request`. `@ondemand` is the closest decorator to the function, under
-`@html` or `@json`.
+`@responds`.
 
 It also works on a method, a class, and the elements of a page.
 

@@ -6,7 +6,7 @@ from kettu.exceptions import HTTPError
 from wolfsgi.core.resolvers import Params
 from wolfsgi.core.resolvers.routing import Router
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi import Request, Response
 from wolfsgi.wsgi.rendering.templates import Templates
 
@@ -19,7 +19,7 @@ TEMPLATES = Templates(HERE / 'templates')
 
 
 @router.register('/')
-@html
+@responds(formats.HTML)
 @renderer(template=TEMPLATES['views/index'], layout_name=None)
 def index(request: Request):
     return {}
@@ -33,7 +33,7 @@ def start(request: Request, queue: Queue):
 
 
 @router.register('/jobs/{job_id}', name='job')
-@html
+@responds(formats.HTML)
 @renderer(template=TEMPLATES['views/job'], layout_name=None)
 @ondemand
 def follow(queue: Queue, params: Params):

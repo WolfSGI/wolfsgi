@@ -7,7 +7,8 @@ from webtest.app import TestRequest as EnvironBuilder
 from html_resources.library import Library
 from html_resources.resources import JSResource
 from structlog.testing import capture_logs
-from wolfsgi.wsgi.rendering.html import html, BoundResources
+from wolfsgi.wsgi.rendering import formats, responds
+from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi import Request, Response
 from wolfsgi.wsgi.rendering.ui import UI
 
@@ -21,7 +22,7 @@ def test_html_render_response():
     request = Request(environ)
     response = Response(200, body="Nothing to see.")
 
-    @html
+    @responds(formats.HTML)
     def my_view(request):
         return response
 
@@ -34,7 +35,7 @@ def test_html_render_no_context():
     environ = EnvironBuilder.blank('/').environ
     request = Request(environ)
 
-    @html
+    @responds(formats.HTML)
     def my_view(request):
         return "This is the content"
 
@@ -46,7 +47,7 @@ def test_html_render_empty_context():
     environ = EnvironBuilder.blank('/').environ
     request = Request(environ)
 
-    @html
+    @responds(formats.HTML)
     def my_view(request):
         return "This is the content"
 
@@ -66,7 +67,7 @@ def test_html_render_resources():
     js_resource = store.bind('hello.js')
     css_resource = store.bind('example.css')
 
-    @html(resources=[js_resource, css_resource])
+    @responds(formats.HTML, resources=[js_resource, css_resource])
     def my_view(request):
         return """
 <html>
@@ -94,7 +95,7 @@ def test_html_warning_without_a_manager(of_the_ui, of_the_view):
     services = Registry()
     services.register_value(UI, UI(resources=resources if of_the_ui else []))
 
-    @html(resources=resources if of_the_view else None)
+    @responds(formats.HTML, resources=resources if of_the_view else None)
     def my_view(request):
         return "This is the content"
 
@@ -105,13 +106,22 @@ def test_html_warning_without_a_manager(of_the_ui, of_the_view):
         ["warning"] if of_the_ui or of_the_view else [])
 
 
+def test_html_without_a_request():
+    """The page as it is: only a request can tell the URL of a resource."""
+    page = "<html><head></head></html>"
+    html = formats.HTML(resources=[JSResource("/a.js")])
+    assert html.serialize(page) == page
+    with pytest.raises(TypeError):
+        html.serialize({})
+
+
 def test_html_render_without_any_resource():
     """The URI of the application is not needed: it is not computed."""
     environ = EnvironBuilder.blank('/').environ
     environ['HTTP_HOST'] = 'a b/c'
     request = Request(environ)
 
-    @html
+    @responds(formats.HTML)
     def my_view(request):
         return "This is the content"
 

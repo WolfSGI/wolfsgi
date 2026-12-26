@@ -9,7 +9,7 @@ from sqlmodel import Session as SQLSession, select
 from wolfsgi.core.resolvers.traject import ViewRegistry
 from wolfsgi.wsgi import Application, Response
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.form import Form, trigger
 from permissions import requires
 
@@ -22,7 +22,7 @@ registry = ViewRegistry()
 
 
 @registry.register(Application, '/', name="view")
-@html(resources=[somejs])
+@responds(formats.HTML, resources=[somejs])
 @renderer(template='views/index')
 def root_index(request, *, context: Application):
     sqlsession = request.get(SQLSession)
@@ -35,7 +35,7 @@ def root_index(request, *, context: Application):
 
 
 @registry.register(Folder, '/', name="view")
-@html
+@responds(formats.HTML)
 @renderer(template='views/folder')
 @ondemand
 def folder_index(sqlsession: SQLSession, *, context: Folder):
@@ -131,7 +131,7 @@ class EditDocument(Form):
 @registry.register(
     Document, '/', name="view",
     requirements={"type": matchers.Wildcard('schema2.1.2*')})
-@html
+@responds(formats.HTML)
 @renderer
 def schema2_document_index(request, *, context: Document):
     return f"I use a schema2: {escape(context.type)}"
@@ -140,7 +140,7 @@ def schema2_document_index(request, *, context: Document):
 @registry.register(
     Document, '/', name="view",
     requirements={"type": equal_to('schema1.1.0@reha')})
-@html
+@responds(formats.HTML)
 @renderer
 def schema1_document_index(request, context: Document):
     return f"I use a schema1: {escape(context.type)}"

@@ -5,7 +5,7 @@ from authsources.authenticator import Authenticator
 from kettu.exceptions import HTTPError
 from wolfsgi.core.resolvers import Located
 from wolfsgi.core.resolvers.traject import ViewRegistry
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.flash import SessionMessages
 from wolfsgi.wsgi import Response
 from wolfsgi.form import Form, trigger
@@ -18,7 +18,7 @@ views = ViewRegistry()
 
 
 @views.register(models.Folder, '/', name="view")
-@html
+@responds(formats.HTML)
 @renderer(template="views/folder")
 def folder_index(request, *, context: object):
     return {
@@ -32,7 +32,7 @@ def folder_index(request, *, context: object):
 
 
 @views.register(models.Document, '/', name="view")
-@html(resources=[somejs])
+@responds(formats.HTML, resources=[somejs])
 @renderer
 def doc_index(request, *, context: object):
     return f"This is document {escape(context.name)}"

@@ -3,7 +3,7 @@ import svcs
 import structlog
 from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application
-from wolfsgi.wsgi.rendering import html
+from wolfsgi.wsgi.rendering import formats, responds
 from websockets.sync.server import serve
 
 
@@ -29,7 +29,7 @@ def websocket_runner():
 
 
 @app.resolver.router.register('/')
-@html
+@responds(formats.HTML)
 def chat(request):
     return """
 <html>

@@ -161,7 +161,7 @@ A page needs services, like the `UI`. The handler opens its own, as
 [a stream](../../core/docs/services.md#streaming-a-response) does:
 
 ```python
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.rendering.ui import UI
 
 
@@ -174,7 +174,7 @@ def layout(request, view, context, name, content):
     return f"<html><body>{content}</body></html>"
 
 
-@html
+@responds(formats.HTML)
 @renderer
 def error_page(request, error):
     return f"<h1>{error.status.phrase}</h1>"

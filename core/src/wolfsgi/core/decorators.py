@@ -1,8 +1,10 @@
 import wrapt
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from inspect import Parameter, Signature
 from types import NoneType
 from typing import Any, NamedTuple, get_args
+from kettu.types import HTTPCode
+from wolfsgi.core.formats import Format
 from wolfsgi.core.request import BaseRequest
 from wolfsgi.core.response import BaseResponse
 
@@ -70,15 +72,64 @@ def ondemand(func: Callable) -> Callable:
     return dispatch(func)
 
 
-def json_response(request: BaseRequest, content: Any) -> BaseResponse:
-    if isinstance(content, BaseResponse):
-        return content
-    if not isinstance(content, (dict, list)):
-        raise TypeError(f"Unable to render type: {type(content)}.")
-    return request.response_cls.json(content)
+class Answer:
+    """What `@responds` tells about a view."""
+
+    def __init__(
+            self,
+            format: Format,
+            status: HTTPCode,
+            responses: Mapping[int, Any] | None):
+        self.format = format
+        self.status = status
+        self.responses = responses or {}
+
+    def make(self, request: BaseRequest, content: Any) -> BaseResponse:
+        if isinstance(content, BaseResponse):
+            return content
+        response = request.response_cls(
+            self.status, self.format.render(request, content))
+        response.headers.content_type = self.format.content_type
+        return response
+
+    def decorate(self, view: Callable, wrapper: Callable) -> Callable:
+        decorated = wrapt.decorator(wrapper)(view)
+        # On the decorator, not on the view: it can have several formats.
+        decorated._self_answer = self
+        return decorated
 
 
-@wrapt.decorator
-def json(wrapped, instance, args, kwargs) -> BaseResponse:
-    """A dict or a list becomes a JSON response."""
-    return json_response(args[0], wrapped(*args, **kwargs))
+def find_answer(view: Callable) -> Answer | None:
+    """The one of a view, under its other decorators."""
+    while view is not None:
+        # A method knows its decorator as its parent.
+        for found in (view, getattr(view, "_self_parent", None)):
+            if answer := getattr(found, "_self_answer", None):
+                return answer
+        view = getattr(view, "__wrapped__", None)
+    return None
+
+
+def responds(
+        format: type[Format], /, *,
+        status: HTTPCode = 200,
+        responses: Mapping[int, Any] | None = None,
+        **options) -> Callable:
+    """Write what a view returns, in a format::
+
+        @responds(formats.CSV, columns=("name", "age"))
+        def heroes(request):
+            return [{"name": "Ana", "age": 3}]
+
+    The view returns some data, sent with this `status`. A `Response` is left
+    untouched: this is how a view chooses another status.
+
+    The options are those of the format. The `responses` are the other answers
+    of the view, by status: they are only a description.
+    """
+    answer = Answer(format(**options), status, responses)
+
+    def answering(wrapped, instance, args, kwargs) -> BaseResponse:
+        return answer.make(args[0], wrapped(*args, **kwargs))
+
+    return lambda view: answer.decorate(view, answering)

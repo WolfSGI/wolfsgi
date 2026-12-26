@@ -18,7 +18,8 @@ from wolfsgi.asgi import (
     FileWrapperResponse, Response, Application, Request, WebSocketResponse,
     as_async)
 from wolfsgi.asgi.auth import SessionAuthenticator
-from wolfsgi.asgi.decorators import json, ondemand
+from wolfsgi.asgi.decorators import ondemand, responds
+from wolfsgi.core import formats
 from wolfsgi.asgi.middlewares import CORS, HTTPSession, NoAnonymous, Protected
 from wolfsgi.asgi.stores import AsyncRedisStore
 from wolfsgi.asgi.threads import in_thread
@@ -625,23 +626,23 @@ def test_json(app, view):
     register = app.resolver.router.register
 
     @register("/async")
-    @json
+    @responds(formats.JSON)
     @ondemand
     async def async_view(request: Request):
         return {"path": request.path}
 
     @register("/sync")
-    @json
+    @responds(formats.JSON)
     def sync_view(request):
         return [1]
 
     @register("/response")
-    @json
+    @responds(formats.JSON)
     async def response(request):
         return Response(204)
 
     @register("/unknown")
-    @json
+    @responds(formats.JSON)
     async def unknown(request):
         return "text"
 

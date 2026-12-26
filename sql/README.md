@@ -7,13 +7,13 @@ SQLModel.
 from sqlmodel import select
 from wolfsgi.core.decorators import ondemand
 from wolfsgi.sql import Session, SQLDatabase
-from wolfsgi.wsgi.rendering import json
+from wolfsgi.wsgi.rendering import formats, responds
 
 app.use(SQLDatabase("sqlite:///app.db"))
 
 
 @app.resolver.router.register("/heroes")
-@json
+@responds(formats.JSON)
 @ondemand
 def heroes(sqlsession: Session):
     return [hero.model_dump() for hero in sqlsession.exec(select(Hero))]
@@ -33,14 +33,15 @@ models are the same. It needs the `asyncio` extra, and an async driver such as
 
 ```python
 from sqlmodel import select
-from wolfsgi.asgi.decorators import json, ondemand
+from wolfsgi.asgi.decorators import ondemand, responds
+from wolfsgi.core import formats
 from wolfsgi.sql.asyncio import AsyncSession, AsyncSQLDatabase
 
 app.use(AsyncSQLDatabase("sqlite+aiosqlite:///app.db"))
 
 
 @app.resolver.router.register("/heroes")
-@json
+@responds(formats.JSON)
 @ondemand
 async def heroes(sqlsession: AsyncSession):
     found = await sqlsession.exec(select(Hero))

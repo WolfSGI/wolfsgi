@@ -1,19 +1,21 @@
 import wrapt
 from inspect import Parameter, Signature, iscoroutinefunction
 from wolfsgi.core import decorators
-from wolfsgi.core.decorators import find_dependencies, json_response
+from wolfsgi.core.decorators import Answer, find_dependencies
 
 
-def json(func):
-    """A dict or a list becomes a JSON response, for any kind of view."""
-    if not iscoroutinefunction(func):
-        return decorators.json(func)
+def responds(format, /, *, status=200, responses=None, **options):
+    """The `responds` of wolf, for any kind of view."""
+    answer = Answer(format(**options), status, responses)
 
-    @wrapt.decorator
-    async def render(wrapped, instance, args, kwargs):
-        return json_response(args[0], await wrapped(*args, **kwargs))
+    def answering(wrapped, instance, args, kwargs):
+        return answer.make(args[0], wrapped(*args, **kwargs))
 
-    return render(func)
+    async def async_answering(wrapped, instance, args, kwargs):
+        return answer.make(args[0], await wrapped(*args, **kwargs))
+
+    return lambda view: answer.decorate(
+        view, async_answering if iscoroutinefunction(view) else answering)
 
 
 def ondemand(func):

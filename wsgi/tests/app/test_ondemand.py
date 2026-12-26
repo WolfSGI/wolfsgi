@@ -7,7 +7,7 @@ from webtest.app import TestRequest as EnvironBuilder
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.decorators import ondemand
 from wolfsgi.core.request import register_request_services
-from wolfsgi.wsgi.rendering import html
+from wolfsgi.wsgi.rendering import formats, responds
 from wolfsgi.wsgi import Request
 from wolfsgi.wsgi.rendering.ui import SubSlotRegistry
 
@@ -131,7 +131,7 @@ def test_ondemand_class(request_):
 
 
 def test_ondemand_with_html(request_):
-    @html
+    @responds(formats.HTML)
     @ondemand
     def view(user: User):
         return user.id

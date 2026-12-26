@@ -10,7 +10,7 @@ from kettu.headers import ContentDisposition, ETag
 from wolfsgi.core.resolvers import Params
 from wolfsgi.core.resolvers.routing import Router, APIView
 from wolfsgi.wsgi import FileWrapperResponse, Request, Response
-from wolfsgi.wsgi.rendering import html, json, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.rendering.templates import Templates
 
 from .storage import Storage, Uploader
@@ -41,7 +41,7 @@ upload = library.bind('upload.js', dependencies=(filepond_css, filepond_js))
 @router.register('/')
 class Index(APIView):
 
-    @html(resources=(upload,))
+    @responds(formats.HTML, resources=(upload,))
     @renderer(template=TEMPLATES['views/index'], layout_name=None)
     def GET(self, request: Request):
         storage = request.get(Storage)

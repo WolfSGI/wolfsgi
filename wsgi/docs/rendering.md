@@ -5,9 +5,10 @@ Nothing here is required: `Response.html` and `Response.json` are enough for a
 small application.
 
 ```python
+from pathlib import Path
 from webtest import TestApp
-from wolfsgi.wsgi import Application
-from wolfsgi.wsgi.rendering import html, json, renderer
+from wolfsgi.wsgi import Application, Response
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.core.resolvers.routing import RouteResolver
 
 
@@ -17,13 +18,13 @@ route = app.resolver.router.register
 
 
 @route("/hello")
-@html
+@responds(formats.HTML)
 def hello(request):
     return "<p>Hello</p>"
 
 
 @route("/data")
-@json
+@responds(formats.JSON)
 def data(request):
     return {"answer": 42}
 
@@ -34,19 +35,92 @@ assert client.get("/data").json == {"answer": 42}
 
 ## Concepts
 
-### Three decorators
+### Two decorators
 
-| Decorator   | The view returns            | It gives |
-|-------------|-----------------------------|----------|
-| `@json`     | a dict or a list            | a `Response` |
-| `@html`     | a string                    | a `Response`, with the [resources](#the-resources-of-a-page) of the page |
-| `@renderer` | a dict, for a template, or a string | **a string**: put it under `@html` |
+`@responds` makes the `Response`, in a format:
+
+| Format         | The view returns | Its options |
+|----------------|------------------|-------------|
+| `formats.JSON` | a dict or a list | |
+| `formats.HTML` | a string         | `resources`: those of [the page](#the-resources-of-a-page) |
+| `formats.CSV`  | some rows: lists, or dicts with `columns` | `columns`, `delimiter` |
+| `formats.Raw`  | a body: some text, some bytes or a stream | `content_type`, required |
+
+`@renderer` fills a template from a dict, or puts a string in a layout. It gives
+**a string**: put it under `@responds(formats.HTML)`.
 
 They leave a `Response` untouched: a view can return a redirection instead of
-its content. Anything else is a `TypeError`.
+its content.
 
-Their order, from the top: `register`, `@html`, `@renderer`, `@ondemand`, then
-the view.
+Their order, from the top: `register`, `@responds`, `@renderer`, `@ondemand`,
+then the view.
+
+### The status
+
+It is a 200, unless `@responds` has another one. A view that has several returns
+a `Response` for the others:
+
+```python
+stored = {}
+
+
+@route("/heroes/{name}", methods=["PUT"])
+@responds(formats.JSON, status=201)
+def put_hero(request):
+    name = request.params["name"]
+    if name in stored:
+        return Response.json({"name": name})
+    stored[name] = True
+    return {"name": name}
+
+
+assert client.put("/heroes/Ana").status_int == 201
+assert client.put("/heroes/Ana").status_int == 200
+```
+
+### Your own format
+
+It is a class with a `serialize` method, made once for each view with the options
+of `@responds`:
+
+```python
+from kettu.headers import ContentType
+
+
+class Lines(formats.Format):
+    content_type = ContentType("text/plain", {"charset": "utf-8"})
+
+    def __init__(self, *, separator="\n"):
+        self.separator = separator
+
+    def serialize(self, data):
+        return self.separator.join(data)
+
+
+@route("/names")
+@responds(Lines, separator=", ")
+def names(request):
+    return ["Ana", "Zorro"]
+
+
+assert client.get("/names").text == "Ana, Zorro"
+```
+
+If the body depends on the request, write `render(self, request, data)` too. This
+is what `formats.HTML` does, to add the URLs of its resources.
+
+### Without a request
+
+`serialize` works anywhere: to write a file, to attach it to a mail, or for a
+view that makes its own `Response`.
+
+```python
+export = formats.CSV(columns=("name", "age"))
+Path("heroes.csv").write_text(
+    export.serialize([{"name": "Ana", "age": 3}]), newline="")
+
+assert Path("heroes.csv").read_bytes() == b"name,age\r\nAna,3\r\n"
+```
 
 ### `UI`
 
@@ -54,7 +128,6 @@ The templates, the layouts and the slots of a site are gathered in a `UI`, a
 component to install. It is a service too: `request.get(UI)`.
 
 ```python
-from pathlib import Path
 from wolfsgi.wsgi.rendering.templates import Templates
 from wolfsgi.wsgi.rendering.ui import UI
 
@@ -83,7 +156,7 @@ They are [Chameleon](https://chameleon.readthedocs.io/) templates, run by
 
 ```python
 @route("/page")
-@html
+@responds(formats.HTML)
 @renderer(template="page", layout_name=None)
 def page(request):
     return {"title": "<Hello>"}
@@ -135,7 +208,7 @@ def layout(request, view, context, name, content):
 
 
 @route("/", name="home")
-@html
+@responds(formats.HTML)
 @renderer
 def home(request):
     return "<p>Welcome</p>"
@@ -224,10 +297,10 @@ assert '<nav><a href="http://localhost/">Home</a></nav>' in client.get("/")
 
 The styles and the scripts are declared with
 [html_resources](https://pypi.org/project/html_resources/), with their
-dependencies. `@html` adds their tags to the page, in the right order:
+dependencies. `formats.HTML` adds their tags to the page, in the right order:
 
-- those of `UI(resources=[...])` are on all the pages made by `@html`;
-- those of `@html(resources=[...])` are for this view;
+- those of `UI(resources=[...])` are on all the pages made by `formats.HTML`;
+- those of `@responds(formats.HTML, resources=[...])` are for this view;
 - any function called during the request can ask for its own, with
   `request.get(BoundResources).add(resource)`.
 
@@ -254,7 +327,7 @@ app.use(ResourceManager(repository, "/static"))
 
 
 @route("/chart")
-@html(resources=[chart])
+@responds(formats.HTML, resources=[chart])
 @renderer
 def show_chart(request):
     return "<p>Here is a chart</p>"
@@ -305,7 +378,7 @@ def go_home(request, view, context):
 
 
 @route("/actions")
-@json
+@responds(formats.JSON)
 def list_actions(request):
     found = request.get(Actions).match_grouped(request, list_actions, None)
     return {
@@ -324,8 +397,11 @@ assert client.get("/actions").json == {"Go home": "http://localhost/"}
 
 ### `wolfsgi.wsgi.rendering`
 
-- `html`, or `html(resources=[...])`
-- `json`
+- `responds(format, *, status=200, responses=None, **options)`: the options are
+  those of the format. The `responses` only describe the other answers.
+- `formats`: `JSON`, `HTML`, `CSV`, `Raw`, and `Format` to make another one.
+  - `serialize(data)`: the data in this format. The only method to write.
+  - `render(request, data)`: the body of a response. By default, `serialize`.
 - `renderer`, or `renderer(template=None, layout_name="")`: the template is a
   name of the `UI`, or a template itself. With a name or a layout, a `UI` is
   required.
@@ -360,4 +436,4 @@ A dict of templates, by name. They are loaded when they are first used.
 What a page needs, for the current request. It is given by `ResourceManager`.
 
 - `add(resource)` and `update(resources)`: add some.
-- `apply(body, base_uri="")`: the page, with its tags. `@html` calls it.
+- `apply(body, base_uri="")`: the page, with its tags. `formats.HTML` calls it.

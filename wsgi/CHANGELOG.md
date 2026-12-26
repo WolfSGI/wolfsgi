@@ -9,6 +9,12 @@ the resolvers and the parsers are in
 
 ### Breaking changes
 
+**Views**
+
+- `@html` is replaced by `@responds(formats.HTML)`, and `@html(resources=[...])` by
+  `@responds(formats.HTML, resources=[...])`. Both names are in
+  `wolfsgi.wsgi.rendering`.
+
 **Modules**
 
 - The `wolf` package doesn't exist anymore. A WSGI application needs

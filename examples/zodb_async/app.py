@@ -4,7 +4,7 @@ from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application
 from ZODB.FileStorage import FileStorage
 from ZODB import Connection, DB
-from wolfsgi.wsgi.rendering import html
+from wolfsgi.wsgi.rendering import formats, responds
 from . import middleware
 
 
@@ -26,7 +26,7 @@ app.use(
 
 
 @app.resolver.router.register('/')
-@html
+@responds(formats.HTML)
 def long_task(request):
     print("sleeping")
     sleep(5)

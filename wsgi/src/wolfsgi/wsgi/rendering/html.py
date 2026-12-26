@@ -1,10 +1,9 @@
-import wrapt
 import structlog
 from pathlib import PurePosixPath
 from typing import Sequence
-from functools import partial
+from wolfsgi.core import response
+from wolfsgi.core.formats import Format
 from wolfsgi.wsgi.rendering.ui import UI
-from wolfsgi.wsgi.response import Response
 from html_resources.resources import Resource
 from html_resources.needed import NeededResources
 
@@ -47,42 +46,36 @@ class BoundResources(NeededResources):
         return body
 
 
-def html(func=None, *, resources: Sequence[Resource] | None = None):
-    @wrapt.decorator
-    def html_wrapper(
-            wrapped, instance, args, kwargs
-    ) -> Response:
-        content = wrapped(*args, **kwargs)
+class HTML(Format):
+    """A page, with the resources that it needs."""
 
-        if isinstance(content, Response):
-            return content
+    content_type = response.HTML
 
-        if not isinstance(content, str):
-            raise TypeError(f"Unable to render type: {type(content)}.")
+    def __init__(self, *, resources: Sequence[Resource] | None = None):
+        self.resources = resources
 
-        request = args[0]
+    def serialize(self, data: str) -> str:
+        if not isinstance(data, str):
+            raise TypeError(f"Unable to render type: {type(data)}.")
+        return data
+
+    def render(self, request, data: str) -> str | bytes:
+        """The page with its resources: their URLs depend on the request."""
+        page = self.serialize(data)
         needed_resources = request.get(BoundResources, default=None)
         ui = request.get(UI, default=None)
         if needed_resources is None:
-            if resources or (ui is not None and ui.resources):
+            if self.resources or (ui is not None and ui.resources):
                 logger.warning(
                     "The resources are not added to the page: "
                     "no ResourceManager is installed.")
-        else:
-            if ui is not None and ui.resources:
-                needed_resources.precede(ui.resources)
-            if resources:
-                needed_resources.update(resources)
-            if needed_resources:
-                # The URI is computed: only if there is something to add.
-                content = needed_resources.apply(
-                    content,
-                    request.application_uri
-                )
+            return page
 
-        return request.response_cls.html(content)
-
-    if func is None:
-        return partial(html, resources=resources)
-
-    return html_wrapper(func)
+        if ui is not None and ui.resources:
+            needed_resources.precede(ui.resources)
+        if self.resources:
+            needed_resources.update(self.resources)
+        if needed_resources:
+            # The URI is computed: only if there is something to add.
+            return needed_resources.apply(page, request.application_uri)
+        return page

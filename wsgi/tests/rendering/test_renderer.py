@@ -2,7 +2,7 @@ import re
 import pytest
 from io import BytesIO
 from svcs import Registry
-from wolfsgi.wsgi.rendering import html, json, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi import Request, FileWrapperResponse, Response
 from wolfsgi.wsgi.rendering.ui import UI, query_slot
 
@@ -21,7 +21,9 @@ def request_(ui):
         yield request
 
 
-@pytest.mark.parametrize("decorator", (html, json, renderer))
+@pytest.mark.parametrize("decorator", (
+    responds(formats.HTML), responds(formats.JSON), responds(formats.CSV),
+    renderer))
 @pytest.mark.parametrize("response", (
     Response(200), FileWrapperResponse(BytesIO(b""))))
 def test_responses_are_left_untouched(request_, decorator, response):

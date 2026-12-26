@@ -9,6 +9,12 @@ too.
 
 ### Breaking changes
 
+**Views**
+
+- `@json` is replaced by `@responds(formats.JSON)`. The formats are in
+  `wolfsgi.core.formats`. They write the body: `response_cls.json` is not called
+  for the views anymore.
+
 **Modules**
 
 - The `wolf` package doesn't exist anymore. What doesn't depend on the server is

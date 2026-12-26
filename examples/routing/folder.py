@@ -4,7 +4,7 @@ from authsources.identity import User
 from kettu.exceptions import HTTPError
 from wolfsgi.core.resolvers import Params
 from wolfsgi.core.resolvers.routing import Router
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.flash import SessionMessages
 from wolfsgi.wsgi import Response
 from wolfsgi.form import Form, trigger
@@ -63,7 +63,7 @@ class CreateFolder(Form):
 
 @routes.register(
     '/folders/{folder_id}', name="folder_view", pipeline=(with_folder,))
-@html
+@responds(formats.HTML)
 @renderer(template='views/folder')
 def folder_view(request, *, context: Folder):
     return {

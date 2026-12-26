@@ -11,7 +11,7 @@ from wolfsgi.core.container import Phase, closing
 from wolfsgi.core.errors import ErrorHandlers
 from wolfsgi.wsgi.middlewares.cors import CORS
 from wolfsgi.wsgi.middlewares.session import HTTPSession
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.core.resolvers.routing import RouteResolver
 
@@ -429,7 +429,7 @@ def test_page_with_the_layout_and_the_http_session(http_session_store):
         request.get(Session)["user"] = "Bob"
         raise HTTPError(403, "Not yours.")
 
-    @html
+    @responds(formats.HTML)
     @renderer
     def page(request, error):
         return f"<h1>{error.body.decode()}</h1>"

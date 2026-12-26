@@ -4,7 +4,7 @@ from sqlmodel import Session
 from authsources.identity import User
 from wolfsgi.core.resolvers import Params
 from wolfsgi.core.resolvers.routing import Router
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.flash import SessionMessages
 from wolfsgi.wsgi import Response
 from wolfsgi.form import Form, trigger
@@ -56,7 +56,7 @@ class CreateDocument(Form):
 
 @routes.register(
     '/folders/{folder_id}/browse/{document_id}', name="document_view")
-@html
+@responds(formats.HTML)
 @renderer(template='views/document')
 def document_view(request):
     sqlsession = request.get(Session)

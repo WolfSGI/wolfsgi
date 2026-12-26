@@ -11,7 +11,7 @@ from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.core.resolvers import APIView
-from wolfsgi.wsgi.rendering import html, renderer
+from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.abc.response import ResponseProtocol
 from wolfsgi.form.csrf import MESSAGE, CSRFNode, CSRFToken, TOTPCSRF
@@ -138,7 +138,7 @@ class Form(ABC, APIView):
                 for resource in resources:
                     needed.add_resource(resource, rtype)
 
-    @html
+    @responds(formats.HTML)
     @renderer
     def GET(
             self,
@@ -166,7 +166,7 @@ class Form(ABC, APIView):
         form.error = colander.Invalid(form.schema, MESSAGE)
         return form.render()
 
-    @html
+    @responds(formats.HTML)
     @renderer
     def POST(
             self,

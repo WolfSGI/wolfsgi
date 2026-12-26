@@ -3,7 +3,8 @@ import re
 from html_resources.resources import CSSResource
 from svcs import Registry
 from webtest.app import TestRequest as EnvironBuilder
-from wolfsgi.wsgi.rendering.html import BoundResources, html
+from wolfsgi.wsgi.rendering import formats, responds
+from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi import Request
 from wolfsgi.wsgi.rendering.ui import UI
 
@@ -55,7 +56,7 @@ def test_ui_resources_order_in_the_page():
     services.register_factory(
         BoundResources, lambda: BoundResources("/static"))
 
-    @html(resources=VIEW)
+    @responds(formats.HTML, resources=VIEW)
     def view(request):
         return "<html><head></head></html>"
 

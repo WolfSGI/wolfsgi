@@ -5,21 +5,22 @@ The applications of [wolf](../README.md) on an ASGI server, for APIs. It shares
 
 ```python
 from wolfsgi.asgi import Application, WebSocketResponse
-from wolfsgi.asgi.decorators import json, ondemand
+from wolfsgi.asgi.decorators import ondemand, responds
+from wolfsgi.core import formats
 
 app = Application()
 router = app.resolver.router
 
 
 @router.register("/heroes")
-@json
+@responds(formats.JSON)
 @ondemand
 async def heroes(client: ApiClient):       # An async service.
     return await client.fetch("/heroes")
 
 
 @router.register("/visits")
-@json
+@responds(formats.JSON)
 @ondemand
 def visits(sqlsession: Session):           # A sync SQL session, in a thread.
     return {"total": count(sqlsession)}
@@ -128,7 +129,7 @@ from kettu.exceptions import HTTPError
 
 
 @router.register("/fast", methods=["POST"])
-@json
+@responds(formats.JSON)
 async def fast(request):
     kind = request.headers.get("Content-Type", "").partition(";")[0]
     if kind.strip().lower() != "application/json":
@@ -325,7 +326,7 @@ async def test_chat(client):
 
 ## What is left out
 
-What only exists for pages: `@html`, `@renderer`, the UI, the insertion of
+What only exists for pages: `formats.HTML`, `@renderer`, the UI, the insertion of
 resources, the static files and the `login_url` of the middlewares.
 
 ## What is missing
