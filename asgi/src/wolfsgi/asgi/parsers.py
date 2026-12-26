@@ -35,7 +35,7 @@ async def parse_body(
     chunks = limited(body, bodies.max_size)
     if content_type.mimetype != "multipart/form-data":
         content = b"".join([chunk async for chunk in chunks])
-        return bodies.parse(BytesIO(content), content_type)
+        return bodies.parse_limited(BytesIO(content), content_type)
 
     form = Multipart(content_type.as_header(), charsets=bodies.charsets)
     async for chunk in chunks:

@@ -117,6 +117,15 @@ class BodyParser(dict[MIMEType, Parser]):
             length: int | None = None
     ) -> Data:
         """The data of a body. Without a length, it is read up to its end."""
+        try:
+            limited = LimitedBody(body, self.max_size, length)
+        except ContentTooLarge as exc:
+            raise HTTPError(
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc)) from exc
+        return self.parse_limited(limited, header)
+
+    def parse_limited(self, body: t.IO, header: str | ContentType) -> Data:
+        """The data of a body whose size was already checked."""
         if isinstance(header, str):
             header = ContentType.from_string(header)
         parser = self.get(header.mimetype)
@@ -133,7 +142,6 @@ class BodyParser(dict[MIMEType, Parser]):
             raise HTTPError(
                 HTTPStatus.BAD_REQUEST, "Charset is not supported.")
         try:
-            body = LimitedBody(body, self.max_size, length)
             return parser(body, self, **header.options)
         except ContentTooLarge as exc:
             raise HTTPError(
