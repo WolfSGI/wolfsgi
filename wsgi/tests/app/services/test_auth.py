@@ -1,6 +1,6 @@
 import pytest
 from authsources.identity import User
-from authsources.protocols import Challenge, Getter
+from authsources.protocols import Challenge, Getter, Preflight
 from authsources.source import Source, SourceAction
 from http_session import Session
 from unittest.mock import Mock
@@ -62,3 +62,26 @@ def test_challenge_names_the_source(source):
     assert (name, user.id) == ("one", "bob")
     assert second.challenge(Mock(), {"name": "bob"})[0] == "two"
     assert first.challenge(Mock(), {"name": "alice"}) == (None, None)
+
+
+class Token(SourceAction):
+    __protocols__ = (Preflight,)
+
+    def preflight(self, request):
+        assert self.source.bindings["request"] is request
+        return Bob() if request.token == "key" else None
+
+
+def test_preflight():
+    source = Source(
+        title="Tokens", description="", usertype=Bob, actions=(Token,))
+    authenticator = SessionAuthenticator(
+        user_key="user", sources={"tokens": source})
+    request = request_of(None)
+
+    request.token = "key"
+    assert authenticator.identify(request).id == "bob"
+    request.token = "other"
+    assert authenticator.identify(request) is None
+    # Only a copy is bound.
+    assert source.bindings == {}

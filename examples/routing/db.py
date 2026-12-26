@@ -1,18 +1,23 @@
 from authsources.identity import User
-from authsources.protocols import Getter, Challenge
-from authsources.source import Source, SourceAction
+from authsources.json import JSONSchema
+from authsources.protocols import Challenge, Fetch
+from authsources.source import Source, SourceAction, deferred
 from sqlalchemy import select
-from wolfsgi.wsgi import Request
-from wolfsgi.core.json import JSONSchema
 from wolfsgi.sql import Session
 
 from .models import Person
 
 
-class Login(SourceAction):
+class SQLAction(SourceAction):
 
-    __protocols__ = (Challenge,)
+    @deferred
+    def sqlsession(self, bindings) -> Session:
+        return bindings["request"].get(Session)
 
+
+class SQLLogin(SQLAction, Challenge):
+
+    # The login form is made from it: see `login.py`.
     schema = JSONSchema({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "Login",
@@ -20,11 +25,12 @@ class Login(SourceAction):
         "properties": {
             "username": {
                 "type": "string",
-                "description": "User name."
+                "title": "Name"
             },
             "password": {
                 "type": "string",
-                "description": "User password"
+                "title": "Password",
+                "format": "password"
             }
         },
         "required": ["username", "password"]
@@ -33,8 +39,7 @@ class Login(SourceAction):
     def challenge(self, credentials: dict) -> User | None:
         username = credentials.get('username')
         password = credentials.get('password')
-        sqlsession = self.source.bindings['request'].get(Session)
-        p = sqlsession.exec(
+        p = self.sqlsession.exec(
             select(Person).where(
                 Person.email == username,
                 Person.password == password
@@ -43,15 +48,10 @@ class Login(SourceAction):
         return p
 
 
-class Fetch(SourceAction):
-
-    __protocols__ = (Getter,)
-
-    schema = None
+class SQLFetch(SQLAction, Fetch):
 
     def get(self, uid: int) -> User | None:
-        sqlsession = self.source.bindings['request'].get(Session)
-        return sqlsession.get(Person, uid)
+        return self.sqlsession.get(Person, uid)
 
 
 class DBSource(Source):

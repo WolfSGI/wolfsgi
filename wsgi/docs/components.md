@@ -79,8 +79,7 @@ What a source can do depends on its actions:
 | `Getter`                  | `identify`  | finds a user by id |
 | `Challenge`               | `challenge` | checks some credentials |
 
-For `Getter` and `Challenge`, the source is bound to the request: an action
-finds it in `self.source.bindings["request"]`, and can use its services.
+The source is bound to the request: an action finds it in `self.source.bindings["request"]`, and can use its services.
 
 To remember the user elsewhere than in the HTTP session, inherit from
 `BaseAuthenticator` and write `get_stored_info`, `remember` and `forget`.

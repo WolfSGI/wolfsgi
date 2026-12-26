@@ -35,7 +35,7 @@ HERE = pathlib.Path(__file__).parent.resolve()
 database_source = db.DBSource(
     title="SQL source",
     description="SQL users",
-    actions=(db.Login, db.Fetch),
+    actions=(db.SQLLogin, db.SQLFetch),
     usertype=models.Person
 )
 

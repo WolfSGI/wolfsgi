@@ -34,8 +34,9 @@ class BaseAuthenticator(auth.BaseAuthenticator):
 
     def identify(self, request) -> User | None:
         for source in self.sources.values():
-            if action := source.get(Preflight):
+            if Preflight in source:
                 logger.info(f'Preflight found: {source.title}')
+                action = source.bind(request=request)[Preflight]
                 user = action.preflight(request)
                 if user is not None:
                     logger.info(

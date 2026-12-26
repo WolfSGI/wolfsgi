@@ -68,6 +68,13 @@ def test_static_files(client):
     client.get("/static/example/unknown.jpg", status=404)
 
 
+def test_login_form_comes_from_the_source(client):
+    form = client.get("/login").form
+    assert form["username"].attrs["type"] == "text"
+    assert form["password"].attrs["type"] == "password"
+    form.submit("login").mustcontain("Required")
+
+
 def test_register_and_login(client):
     assert register(client).location == "http://localhost"
     login(client, password="wrong").mustcontain(

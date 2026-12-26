@@ -69,8 +69,7 @@ class Client(NamedTuple):
 User.register(Client)
 
 
-class Bearer(SourceAction):
-    __protocols__ = (Preflight,)
+class Bearer(SourceAction, Preflight):
 
     def preflight(self, request):
         kind, _, token = request.headers.get(

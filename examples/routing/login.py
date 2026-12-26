@@ -1,6 +1,6 @@
-import colander
-import deform
+import jsonschema_colander.types
 from authsources.authenticator import Authenticator
+from authsources.protocols import Challenge
 from wolfsgi.core.resolvers.routing import Router
 from wolfsgi.wsgi.flash import SessionMessages
 from wolfsgi.wsgi import Response
@@ -10,25 +10,14 @@ from wolfsgi.form import Form, trigger
 routes = Router()
 
 
-class LoginSchema(colander.Schema):
-
-    username = colander.SchemaNode(
-        colander.String(),
-        title="Name"
-    )
-
-    password = colander.SchemaNode(
-        colander.String(),
-        title="password",
-        widget=deform.widget.PasswordWidget()
-    )
-
-
 @routes.register('/login')
 class Login(Form):
 
     def get_schema(self, request, *, context=None):
-        return LoginSchema()
+        """The source describes the credentials that it needs."""
+        source = request.get(Authenticator).sources["sql"]
+        action = source.bind(request=request)[Challenge]
+        return jsonschema_colander.types.Object.from_json(action.schema)()
 
     @trigger(name='login', title='Login')
     def save(self, request, data, *, context):

@@ -774,8 +774,7 @@ def test_basic(middleware):
             if sent is None or sent.scheme != "basic":
                 return None
             username, password = BasicAuthParams.from_string(sent.credentials)
-            source = self.source.bind(request=request)
-            return source[Challenge].challenge(
+            return self.source[Challenge].challenge(
                 {"username": username, "password": password})
 
     app = Application(middlewares=(middleware,))

@@ -49,9 +49,8 @@ def hash_password(password: str, salt: bytes) -> bytes:
     return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
 
 
-class SQLAccounts(SourceAction):
+class SQLAccounts(SourceAction, Challenge, Getter):
     """An async source: the SQL session is the one of the request."""
-    __protocols__ = (Challenge, Getter)
 
     async def get(self, uid: str) -> Account | None:
         request = self.source.bindings["request"]

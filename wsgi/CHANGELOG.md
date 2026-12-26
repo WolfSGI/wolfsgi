@@ -121,6 +121,8 @@ the resolvers and the parsers are in
   of their 401: `NoAnonymous(challenge='Basic realm="Heroes"')`. There is none by
   default. See
   [an example with `Basic`](docs/middlewares.md#without-a-login-page-basic).
+- A source is bound to the request for its `Preflight` action too, as for the
+  others: it is in `self.source.bindings["request"]`.
 - `TrustedHosts`, a WSGI middleware in `wolfsgi.wsgi.hosts`, answers 400 to any
   other host: `TrustedHosts(app, hosts=("example.com", ".example.org"))`.
 - A static file that changes while the application is running is sent whole:
