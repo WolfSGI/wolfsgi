@@ -114,6 +114,43 @@ answer of the view. For the components of other packages:
 - **What is tied to the current thread, like the `transaction` module, needs an
   async middleware of its own.**
 
+## Raw or parsed headers
+
+As [with WSGI](../wsgi/docs/request.md#raw-or-parsed-headers),
+`request.headers.content_type` is parsed and checked, and
+`request.headers.get("Content-Type")` is the text that was received. The `Data`
+needs the parsed ones. An API that only receives small JSON bodies can do
+without it:
+
+```python
+import orjson
+from kettu.exceptions import HTTPError
+
+
+@router.register("/fast", methods=["POST"])
+@json
+async def fast(request):
+    kind = request.headers.get("Content-Type", "").partition(";")[0]
+    if kind.strip().lower() != "application/json":
+        raise HTTPError(415)
+    body = b""
+    async for chunk in request.body:
+        body += chunk
+        if len(body) > 100_000:
+            raise HTTPError(413)
+    try:
+        data = orjson.loads(body)
+    except orjson.JSONDecodeError:
+        raise HTTPError(400, "Unparsable JSON body.")
+    return {"received": data}
+```
+
+This saves about 20 µs for each request, a third of its time without the server:
+a SQL query takes much longer. The three checks were made by the `Data`: keep
+them. Without the first one, the form of another site can send some JSON as
+`text/plain`, and the browser adds the cookies. `request.body` can only be read
+once: the `Data` is not available afterwards.
+
 ## The errors
 
 They are described in JSON, as the RFC 9457 defines it, with the

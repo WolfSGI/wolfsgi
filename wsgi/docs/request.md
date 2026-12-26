@@ -112,6 +112,67 @@ Three limits protect the server:
 The first two can be changed, and a type can be added: see
 [the parsers](#the-parsers).
 
+### Raw or parsed headers
+
+The choice is made header by header, by the way it is read:
+
+```python
+@app.resolver.router.register("/kind", methods=["POST"])
+def kind(request):
+    parsed = request.headers.content_type
+    raw = request.headers.get("Content-Type")
+    return Response.json([parsed.mimetype, dict(parsed.options), raw])
+
+
+answer = client.post("/kind", "{}", content_type="application/json; v=1")
+assert answer.json == [
+    "application/json", {"v": "1"}, "application/json; v=1"]
+```
+
+- **An attribute is parsed**, when it is first read: a malformed value is a 400.
+- **`get` returns the text that was received**, whatever it is. Nothing is
+  checked.
+
+A header that nobody reads is never parsed. `request.data` reads the
+Content-Type and the length of the body, both parsed.
+
+An API that only receives small JSON bodies can do without `request.data`:
+
+```python
+import orjson
+from kettu.exceptions import HTTPError
+
+
+@app.resolver.router.register("/fast", methods=["POST"])
+def fast(request):
+    kind = request.headers.get("Content-Type", "").partition(";")[0]
+    if kind.strip().lower() != "application/json":
+        raise HTTPError(415)
+    length = request.body_length
+    if length is None or length > 100_000:
+        raise HTTPError(413)
+    try:
+        data = orjson.loads(request.body.read(length))
+    except orjson.JSONDecodeError:
+        raise HTTPError(400, "Unparsable JSON body.")
+    return Response.json({"received": data})
+
+
+assert client.post_json("/fast", [1, 2]).json == {"received": [1, 2]}
+client.post("/fast", "{", content_type="application/json", status=400)
+client.post("/fast", "a=1", status=415)
+```
+
+This saves about 10 µs for each request, a third of its time without the
+server: a SQL query takes much longer. What `request.data` did is then up to the
+view:
+
+- **the Content-Type**: without this check, the form of another site can send
+  some JSON as `text/plain`, and the browser adds the cookies;
+- **the size**, as `request.body` has no limit;
+- **a malformed body**, which would be a 500;
+- the charset: only UTF-8 is read here.
+
 ### The path
 
 `request.path` is decoded, and starts after the application. The prefix under
