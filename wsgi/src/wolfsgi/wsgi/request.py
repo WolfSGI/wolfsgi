@@ -1,7 +1,6 @@
 import svcs
 import typing as t
 import urllib.parse
-from contextlib import contextmanager
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
 from kettu.headers import parse_wsgi_path
@@ -10,6 +9,28 @@ from wolfsgi.core.container import RequestContainer
 from wolfsgi.core.utils import immutable_cached_property
 from wolfsgi.wsgi.headers import Headers
 from wolfsgi.wsgi.response import Response
+
+
+class Binding:
+    """The services of a request, while it is answered."""
+
+    __slots__ = ("request", "services")
+
+    def __init__(self, request: "Request", registry: svcs.Registry):
+        self.request = request
+        self.services = RequestContainer(registry)
+        self.services.request = request
+
+    def __enter__(self) -> "Request":
+        self.request.services = self.services
+        return self.request
+
+    def __exit__(self, *error) -> None:
+        try:
+            self.services.close(*error)
+        finally:
+            # Its services are closed, even after an error.
+            self.request.services = None
 
 
 class Request(request.BaseRequest):
@@ -24,17 +45,9 @@ class Request(request.BaseRequest):
 
     response_cls: type[Response] = Response
 
-    @contextmanager
-    def bind(self, registry: svcs.Registry) -> t.Iterator['Request']:
+    def bind(self, registry: svcs.Registry) -> Binding:
         """Give this request its own services, and close them at the end."""
-        try:
-            with RequestContainer(registry) as services:
-                services.request = self
-                self.services = services
-                yield self
-        finally:
-            # Its services are closed, even after an error.
-            self.services = None
+        return Binding(self, registry)
 
     @immutable_cached_property
     def headers(self) -> Headers:

@@ -86,6 +86,10 @@ def test_svcs_internals(registry, register):
     assert hasattr(manager, "__exit__")
     container.close()
     assert container._on_close == []
+    # Without a local factory, there is no other registry to close.
+    assert container._lazy_local_registry is None
+    container.register_local_factory(Second, Second)
+    assert container._lazy_local_registry is not None
 
 
 def test_replace_a_service(registry, register, closed):

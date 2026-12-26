@@ -227,6 +227,11 @@ class RequestContainer(svcs.Container):
         It explains the failure better than its consequences, and it can be an
         answer, such as a 404: the errors of the services are only logged.
         """
+        if not self._on_close and self._lazy_local_registry is None:
+            # Nothing to close, as in most requests.
+            self._instantiated.clear()
+            return
+
         failure = None
 
         # `_on_close` is private, but svcs has no public way to know that a
