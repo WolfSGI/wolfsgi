@@ -67,10 +67,11 @@ class SQLDatabase(Installable, Collection[registry]):
         # Closed for good: SQLAlchemy would otherwise open it again if a stream
         # uses it after the request, and nothing would give its connection back.
         with Session(self.engine, close_resets_only=False) as session:
+            yield session
             try:
-                yield session
-            except Exception:
-                # maybe log.
-                raise
-            else:
                 session.commit()
+            except Exception:
+                # Closing is not enough: SQLite keeps the refused transaction
+                # open, and the next request would commit it.
+                session.rollback()
+                raise

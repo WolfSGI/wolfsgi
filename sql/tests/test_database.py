@@ -1,4 +1,5 @@
 import pytest
+import sqlite3
 from email.message import EmailMessage
 from unittest.mock import Mock
 from kettu.exceptions import HTTPError
@@ -160,6 +161,30 @@ def test_request_commit_failure(tmp_path):
     assert start_response.call_args.args[0] == "500 Internal Server Error"
     with db.sqlsession() as session:
         assert session.exec(select(Hero)).all() == []
+
+
+def test_refused_commit_is_not_committed_later(tmp_path):
+    """SQLite keeps a transaction open when it refuses to commit it."""
+    path = tmp_path / "database.db"
+    db = SQLDatabase(f"sqlite:///{path}?timeout=0.01")
+    db.initialize()
+    with db.sqlsession() as session:
+        session.add(Hero(name="Deadpond", secret_name="Dive Wilson"))
+
+    # Someone else is reading.
+    reader = sqlite3.connect(path)
+    reader.execute("BEGIN")
+    reader.execute("SELECT * FROM hero").fetchone()
+    with pytest.raises(OperationalError, match="locked"):
+        with db.sqlsession() as session:
+            session.add(Hero(name="Refused", secret_name="Nobody"))
+    reader.close()
+
+    with db.sqlsession() as session:
+        session.add(Hero(name="Rusty-Man", secret_name="Tommy Sharp"))
+    with db.sqlsession() as session:
+        assert session.exec(select(Hero.name)).all() == [
+            "Deadpond", "Rusty-Man"]
 
 
 @pytest.mark.parametrize("services", [(Session, Mailman), (Mailman, Session)])

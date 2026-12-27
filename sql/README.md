@@ -180,7 +180,9 @@ def order(request):
 - **The databases have to support it.** PostgreSQL refuses it by default: set
   `max_prepared_transactions` above 0. SQLite can't do it.
 - **With the ZODB and a single SQL database, it is not needed**:
-  `zope.sqlalchemy` commits the SQL session last, once the ZODB is ready.
+  `zope.sqlalchemy` commits the SQL session last, once the ZODB is ready. If it is
+  SQLite, put the `yield` in a `try`, with `session.rollback()` in its `finally`:
+  a refused transaction would otherwise be committed by the next request.
 - **What is written in raw SQL has to be declared**, by calling
   `zope.sqlalchemy.mark_changed(session)` after the query. It is otherwise lost,
   without an error.

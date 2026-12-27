@@ -1,9 +1,11 @@
 import httpx
 import pytest
+import sqlite3
 from contextlib import asynccontextmanager
 from email.message import EmailMessage
 from kettu.exceptions import HTTPError
-from sqlalchemy.exc import InvalidRequestError, StatementError
+from sqlalchemy.exc import (
+    InvalidRequestError, OperationalError, StatementError)
 from sqlalchemy.orm import selectinload
 from sqlmodel import Field, Relationship, SQLModel, select
 from wolfsgi.asgi import Response, Application
@@ -63,6 +65,29 @@ async def test_request(tmp_path, result, status, saved):
 
         assert (await client.get("/")).status_code == status
         assert await names(db) == saved
+
+
+async def test_refused_commit_is_not_committed_later(tmp_path):
+    """SQLite keeps a transaction open when it refuses to commit it."""
+    path = tmp_path / "database.db"
+    db = AsyncSQLDatabase(f"sqlite+aiosqlite:///{path}?timeout=0.01")
+    await db.initialize()
+    async with db.sqlsession() as sqlsession:
+        sqlsession.add(Member(name="Zorro"))
+
+    # Someone else is reading.
+    reader = sqlite3.connect(path)
+    reader.execute("BEGIN")
+    reader.execute("SELECT * FROM member").fetchone()
+    with pytest.raises(OperationalError, match="locked"):
+        async with db.sqlsession() as sqlsession:
+            sqlsession.add(Member(name="Refused"))
+    reader.close()
+
+    async with db.sqlsession() as sqlsession:
+        sqlsession.add(Member(name="Ana"))
+    assert await names(db) == ["Zorro", "Ana"]
+    await db.engine.dispose()
 
 
 @pytest.mark.parametrize(

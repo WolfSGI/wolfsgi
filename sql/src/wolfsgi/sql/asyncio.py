@@ -69,4 +69,9 @@ class AsyncSQLDatabase(Installable):
                 close_resets_only=False
         ) as session:
             yield session
-            await session.commit()
+            try:
+                await session.commit()
+            except Exception:
+                # As in `SQLDatabase`: the next request would commit it.
+                await session.rollback()
+                raise

@@ -16,3 +16,5 @@ The first version, for those who used `wolf_sql`.
 - `wolfsgi.sql.asyncio`, for the async views of `wolfsgi.asgi`, with the
   `asyncio` extra.
 - After a failure, `SQLDatabase.initialize` can be called again.
+- With SQLite, what a refused SQL commit left is cancelled ("database is locked"
+  for instance). The next request could commit it.
