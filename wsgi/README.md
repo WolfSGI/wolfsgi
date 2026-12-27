@@ -120,10 +120,11 @@ A component is installed with `app.use`, and registers the services it gives:
 
 ```python
 from pathlib import Path
+from postrider import create_message
 from wolfsgi.core.services.post import Mailman, PostOffice
 
 
-app.use(PostOffice(Path("mails")))
+app.use(PostOffice(Path("mails"), create_message))
 
 
 @app.resolver.router.register("/contact", methods=["POST"])
@@ -134,7 +135,8 @@ def contact(request):
 ```
 
 The mails are put in the `mails` folder, a `Maildir`: another program sends
-them.
+them. Here it is [postrider](https://pypi.org/project/postrider/), whose
+`create_message` makes them too. You can give your own function.
 
 ## Choosing a resolver
 

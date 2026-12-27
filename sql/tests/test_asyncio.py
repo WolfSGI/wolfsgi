@@ -1,6 +1,7 @@
 import httpx
 import pytest
 from contextlib import asynccontextmanager
+from email.message import EmailMessage
 from kettu.exceptions import HTTPError
 from sqlalchemy.exc import InvalidRequestError, StatementError
 from sqlalchemy.orm import selectinload
@@ -73,7 +74,8 @@ async def test_request(tmp_path, result, status, saved):
 async def test_mails_are_sent_after_the_commit(
         tmp_path, services, ids, status, sent):
     """Whatever the order. The service of the mails is the sync one of wolf."""
-    office = PostOffice(tmp_path / "mail")
+    office = PostOffice(
+        tmp_path / "mail", lambda *args, **kwargs: EmailMessage())
 
     async with serving(tmp_path, office) as (app, db, client):
         @app.resolver.router.register("/")

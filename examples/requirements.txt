@@ -5,6 +5,7 @@ colander
 granian
 http_session_file >= 0.4
 minicli
+postrider >= 0.5
 pydantic
 pyhamcrest
 redis == 5.1.1

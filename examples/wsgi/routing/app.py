@@ -12,6 +12,7 @@ from wolfsgi.wsgi.flash import Flash
 from wolfsgi.core.services.post import PostOffice
 from wolfsgi.wsgi.resources import ResourceManager
 from wolfsgi.core.services.translation import TranslationService
+from postrider import create_message
 from html_resources.resources import JSResource, CSSResource
 from html_resources.store import Filestore, Repository
 from wolfsgi.wsgi.rendering.templates import Templates
@@ -78,7 +79,8 @@ app = Application(
 app.use(
     ResourceManager(libraries, '/static'),
     PostOffice(
-        path=HERE / 'test.mail'
+        path=HERE / 'test.mail',
+        create_message=create_message
     ),
     TranslationService.from_paths(
         paths=[HERE / 'translations'],

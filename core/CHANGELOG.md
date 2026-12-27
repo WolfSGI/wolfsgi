@@ -49,6 +49,12 @@ too.
 - `PostOffice` sends the mails after the SQL commit, in `Phase.AFTER_COMMIT`,
   and doesn't send those of a request that failed. A `HTTPError` is a failure:
   return a response to refuse something and still send them.
+- `PostOffice` needs the function that creates the messages:
+  `PostOffice(path, create_message)`. `Mailman.post` gives it its arguments.
+  `Mailman.create_message` was a copy of that of
+  [postrider](https://pypi.org/project/postrider/), without the `Date` and
+  `Message-ID` headers, and is removed. That of postrider takes the same
+  arguments: `from postrider import create_message`.
 - When a service fails while it is closed, like a SQL commit, the client
   receives a 500. The error was only logged.
 - The phases don't concern what a middleware saves, before the services are

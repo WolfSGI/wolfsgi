@@ -1,6 +1,7 @@
 import pathlib
 import structlog
 import http_session_file
+from postrider import create_message
 from html_resources.resources import JSResource, CSSResource
 from html_resources.store import Filestore, Repository
 from wolfsgi.wsgi import Application
@@ -65,7 +66,8 @@ app.use(
         public_key=HERE / 'identities' / 'jwt.pub'
     ),
     PostOffice(
-        path=HERE / 'test.mail'
+        path=HERE / 'test.mail',
+        create_message=create_message
     ),
     SQLDatabase(
         url=f"sqlite:///{HERE / 'database.db'}",

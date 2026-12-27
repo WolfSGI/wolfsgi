@@ -1,4 +1,5 @@
 import pytest
+from email.message import EmailMessage
 from unittest.mock import Mock
 from kettu.exceptions import HTTPError
 from sqlmodel import Field, Session, SQLModel, select
@@ -186,7 +187,8 @@ def test_mails_are_sent_after_the_commit(
 
     app = Application(resolver=Mock(resolve=view))
     db = SQLDatabase(f"sqlite:///{tmp_path / 'database.db'}")
-    office = PostOffice(tmp_path / "mail")
+    office = PostOffice(
+        tmp_path / "mail", lambda *args, **kwargs: EmailMessage())
     app.use(db, office)
     db.initialize()
 

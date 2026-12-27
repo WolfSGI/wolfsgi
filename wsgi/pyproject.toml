@@ -32,6 +32,7 @@ Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/wsgi/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = [
+    'postrider >= 0.5',
     'pytest',
     'webtest',
 ]

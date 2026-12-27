@@ -398,16 +398,21 @@ longer example, which tells a load balancer whether a site works.
 
 ### Mails: `PostOffice`
 
-`PostOffice(path)` gives a `Mailman`. What is posted is written in a `Maildir`
-in `Phase.AFTER_COMMIT`, unless the request has failed. Another program sends
-the mails, such as [postrider](https://pypi.org/project/postrider/).
+`PostOffice(path, create_message)` gives a `Mailman`. What is posted is written
+in a `Maildir` in `Phase.AFTER_COMMIT`, unless the request has failed. Another
+program sends the mails, such as
+[postrider](https://pypi.org/project/postrider/).
+
+`create_message` makes the messages. `wolfsgi.core` has none: postrider has one,
+used here, or write yours.
 
 ```python
 from pathlib import Path
+from postrider import create_message
 from wolfsgi.core.services.post import Mailman, PostOffice
 
 
-app.use(PostOffice(Path("mails")))
+app.use(PostOffice(Path("mails"), create_message))
 Path("invoice.txt").write_text("42 EUR")
 
 
@@ -428,11 +433,11 @@ client.post("/contact", status=303)
 assert len(list(Path("mails/new").iterdir())) == 1
 ```
 
-- `Mailman.post(origin, targets, subject, text, html=None, files=None)`: `files`
-  is a dict: a name, then a path or a binary file. The files are read
-  immediately.
-- `Mailman.create_message(...)`: the same arguments. It returns the message
-  without posting it.
+- `Mailman.post(...)` gives its arguments to `create_message`, and keeps the
+  message that it returns, an `email.message.Message`. With that of postrider,
+  they are `origin, targets, subject, text, html=None, files=None`. `files` is a
+  dict: a name, then a path or a binary file. The files are read immediately.
+- `Mailman.append(message)` posts a message that is already made.
 
 ### Translations: `TranslationService`
 

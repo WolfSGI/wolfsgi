@@ -38,6 +38,7 @@ Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/core/CHANGELOG.md"
 [project.optional-dependencies]
 # The examples of the documentation need an application.
 test = [
+    'postrider >= 0.5',
     'pytest',
     'webtest',
     'wolfsgi.wsgi',
