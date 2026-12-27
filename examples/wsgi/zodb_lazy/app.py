@@ -1,6 +1,5 @@
 import pathlib
 from time import sleep
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application
 from ZODB.FileStorage import FileStorage
 from ZODB import Connection, DB
@@ -12,7 +11,6 @@ HERE = pathlib.Path(__file__).parent.resolve()
 
 
 app = Application(
-    resolver=RouteResolver(),
     middlewares=(
         middleware.TransactionMiddleware(),
     )

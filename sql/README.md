@@ -147,11 +147,9 @@ the view has answered: copy `TransactionMiddleware` from
 [the ZODB example](https://github.com/WolfSGI/wolfsgi/blob/main/examples/wsgi/zodb/middleware.py).
 
 ```python
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application, Response
 
-app = Application(
-    resolver=RouteResolver(), middlewares=[TransactionMiddleware()])
+app = Application(middlewares=[TransactionMiddleware()])
 app.use(
     JoinedDatabase(
         ShopSession, "postgresql+psycopg://localhost/shop",

@@ -18,7 +18,6 @@ it:
 from time import perf_counter
 from webtest import TestApp
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
 def timer(handler):
@@ -31,7 +30,7 @@ def timer(handler):
     return timed
 
 
-app = Application(resolver=RouteResolver(), middlewares=(timer,))
+app = Application(middlewares=(timer,))
 
 
 @app.resolver.router.register("/")
@@ -186,7 +185,7 @@ http_session = HTTPSession(
     secure=False,  # Only for these examples, which are not in HTTPS.
 )
 
-shop = Application(resolver=RouteResolver(), middlewares=(http_session,))
+shop = Application(middlewares=(http_session,))
 
 
 @shop.resolver.router.register("/visits")
@@ -282,8 +281,7 @@ from authsources.sources.mapping import DictSource, Fetch, Login
 from wolfsgi.wsgi.auth import SessionAuthenticator
 
 
-site = Application(
-    resolver=RouteResolver(), middlewares=(http_session, private))
+site = Application(middlewares=(http_session, private))
 site.use(SessionAuthenticator(user_key="user", sources={
     "staff": DictSource(
         {"ana": {"password": "secret"}},
@@ -372,7 +370,7 @@ class BasicPreflight(SourceAction):
             {"username": username, "password": password})
 
 
-tool = Application(resolver=RouteResolver(), middlewares=(
+tool = Application(middlewares=(
     NoAnonymous(challenge='Basic realm="Heroes", charset="UTF-8"'),))
 tool.use(BaseAuthenticator(sources={
     "staff": DictSource(
@@ -421,7 +419,7 @@ from kettu.cors import CORSPolicy
 from wolfsgi.wsgi.middlewares import CORS
 
 
-api = Application(resolver=RouteResolver(), middlewares=(
+api = Application(middlewares=(
     CORS(policy=CORSPolicy(
         origin="https://app.example.com",
         methods=["GET", "POST"],

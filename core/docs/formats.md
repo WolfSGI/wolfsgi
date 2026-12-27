@@ -8,11 +8,10 @@ from kettu.exceptions import HTTPError
 from webtest import TestApp
 from wolfsgi.core import formats
 from wolfsgi.core.decorators import responds
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application, Response
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 client = TestApp(app)
 route = app.resolver.router.register
 

@@ -5,6 +5,8 @@ from traceback import format_exception
 import structlog
 from wolfsgi.core.application import BaseApplication
 from wolfsgi.core.request import register_request_services
+from wolfsgi.core.resolvers import URIResolver
+from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi.nodes import Mapping, Node
 from wolfsgi.wsgi.request import Request
 from wolfsgi.wsgi.response import Response
@@ -21,6 +23,7 @@ FAILED_REQUEST = "wolfsgi.failed_request"
 # An application is only equal to itself, and can be the key of a dict.
 @dataclass(kw_only=True, repr=False, eq=False)
 class Application(BaseApplication, Node):
+    resolver: URIResolver = field(default_factory=RouteResolver)
     request_cls: type[Request] = Request
     sinks: Mapping = field(default_factory=Mapping)
 

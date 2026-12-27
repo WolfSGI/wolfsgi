@@ -9,11 +9,10 @@ the mails and the translations. How to write one is
 ```python
 from pathlib import Path
 from webtest import TestApp
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application, Response
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 client = TestApp(app)
 ```
 

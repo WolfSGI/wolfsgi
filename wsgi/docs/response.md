@@ -6,10 +6,9 @@ A view answers with a `Response`, or refuses by raising a `HTTPError`.
 from kettu.exceptions import HTTPError
 from webtest import TestApp
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 client = TestApp(app)
 route = app.resolver.router.register
 
@@ -73,7 +72,7 @@ class SafeRequest(Request):
     response_cls = SafeResponse
 
 
-safe = Application(resolver=RouteResolver(), request_cls=SafeRequest)
+safe = Application(request_cls=SafeRequest)
 
 
 @safe.resolver.router.register("/")
@@ -107,7 +106,7 @@ class ApiRequest(Request):
     response_cls = ApiResponse
 
 
-api_app = Application(resolver=RouteResolver(), request_cls=ApiRequest)
+api_app = Application(request_cls=ApiRequest)
 answer = TestApp(api_app).get("/unknown", status=404)
 assert answer.json == {"error": "Nothing matches the given URI"}
 ```

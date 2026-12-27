@@ -6,10 +6,9 @@ answer it. A view receives it as its first argument.
 ```python
 from webtest import TestApp
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 client = TestApp(app)
 
 
@@ -260,7 +259,7 @@ class ImportRequest(Request):
     body_parser = body_parser
 
 
-importer = Application(resolver=RouteResolver(), request_cls=ImportRequest)
+importer = Application(request_cls=ImportRequest)
 
 
 @importer.resolver.router.register("/", methods=["POST"])

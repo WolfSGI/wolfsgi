@@ -5,7 +5,7 @@ has three of them:
 
 | Resolver | How it finds the view | Suits |
 |----------|-----------------------|-------|
-| [`RouteResolver`](#routeresolver) | by the path alone | most applications. Start with it |
+| [`RouteResolver`](#routeresolver) | by the path alone | most applications. It is the default: start with it |
 | [`TrajectResolver`](#trajectresolver) | the path gives an object, made by a factory, then a view for its class | the objects of a SQL database |
 | [`TraversingResolver`](#traversingresolver) | the path is followed from object to object, then a view for the class of the last one | a tree of objects, like the ZODB |
 
@@ -891,7 +891,7 @@ assert single.get("/some/path").json == "http://localhost/any"
 
 ### `wolfsgi.core.resolvers.routing`
 
-- `RouteResolver(*, router=...)`
+- `RouteResolver(*, router=...)`: an `Application` has one by default.
 - `RouteResolver.path_for(name, **variables)`: the path, or `None` if the name
   is unknown. `request.url_for` then raises a `LookupError`.
 - `Router`: the routes. `register(path, methods=None, pipeline=None, name=None, requirements=None, priority=0)`

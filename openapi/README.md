@@ -9,13 +9,12 @@ on [pydantic](https://docs.pydantic.dev/), and works with `wolfsgi.wsgi` and
 from pydantic import BaseModel, Field
 from webtest import TestApp
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.openapi import Model, OpenAPI, openapi, validated
 from wolfsgi.wsgi import Application, Response
 from wolfsgi.wsgi.rendering import formats, responds
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 app.use(OpenAPI(title="Heroes", version="1.0", docs="/docs"))
 client = TestApp(app)
 route = app.resolver.router.register

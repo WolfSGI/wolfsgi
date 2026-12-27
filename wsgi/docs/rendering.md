@@ -9,10 +9,9 @@ from pathlib import Path
 from webtest import TestApp
 from wolfsgi.wsgi import Application, Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 client = TestApp(app)
 route = app.resolver.router.register
 

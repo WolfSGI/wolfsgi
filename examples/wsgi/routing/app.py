@@ -6,7 +6,6 @@ import structlog
 
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.middlewares import HTTPSession, NoAnonymous
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi.auth import SessionAuthenticator
 from wolfsgi.wsgi.flash import Flash
 from wolfsgi.core.services.post import PostOffice
@@ -57,7 +56,6 @@ libraries.add(
 )
 
 app = Application(
-    resolver=RouteResolver(),
     middlewares=(
         HTTPSession(
             store=http_session_file.FileStore(

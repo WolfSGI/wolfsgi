@@ -94,6 +94,8 @@ the resolvers and the parsers are in
 
 ### New features
 
+- `Application()` has a `RouteResolver` by default, as in `wolfsgi.asgi`. Give
+  a `resolver` to choose another one, or to use a router that already exists.
 - `HTTPSession` warns when it has no `salt`: the HTTP sessions are lost at
   each restart.
 - `app.errors` has the answers of an application to the errors, by type:

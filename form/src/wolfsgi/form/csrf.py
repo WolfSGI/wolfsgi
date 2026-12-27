@@ -4,7 +4,6 @@ Install it on the application, after the `HTTPSession` middleware that it
 needs, and all its forms are protected::
 
     app = Application(
-        resolver=RouteResolver(),
         middlewares=[HTTPSession(...)]
     )
     app.use(TOTPCSRF(secret="..."))

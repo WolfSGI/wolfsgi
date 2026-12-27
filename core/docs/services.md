@@ -10,10 +10,9 @@ wolf uses [svcs](https://svcs.hynek.me/) for this: `application.services` is a
 ```python
 from webtest import TestApp
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 client = TestApp(app)
 route = app.resolver.router.register
 
@@ -440,7 +439,7 @@ class Counter(Installable):
 one, all_of_them = Counter(), Counter()
 app.use(one)
 all_of_them.install(Mapping({
-    "/shop": app, "/blog": Application(resolver=RouteResolver())}))
+    "/shop": app, "/blog": Application()}))
 
 client.get("/clock")
 assert one.requests == all_of_them.requests == 1

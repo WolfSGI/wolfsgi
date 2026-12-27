@@ -9,11 +9,10 @@ from kettu.exceptions import HTTPError
 from kettu.response import ResponseHeaders
 from webtest import TestApp
 from wolfsgi.wsgi import Application, Mapping, Response
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
-blog = Application(resolver=RouteResolver())
-shop = Application(resolver=RouteResolver())
+blog = Application()
+shop = Application()
 site = Mapping({"/": blog, "/shop": shop})
 
 
@@ -40,7 +39,7 @@ An application gathers what you give it:
 
 | Argument      | Default          | |
 |---------------|------------------|---|
-| `resolver`    | required         | finds the view of a request: see [the resolvers](../../core/docs/resolvers.md) |
+| `resolver`    | a `RouteResolver` | finds the view of a request: see [the resolvers](../../core/docs/resolvers.md) |
 | `middlewares` | `()`             | run around the views: see [the middlewares](middlewares.md) |
 | `services`    | a new registry   | see [the services](../../core/docs/services.md) |
 | `sinks`       | an empty `Mapping` | some WSGI applications that answer first |
@@ -218,7 +217,7 @@ the safest:
 ```python
 SORRY = "<h1>Something went wrong. We were told.</h1>"
 
-broken = Application(resolver=RouteResolver())
+broken = Application()
 
 
 @broken.errors.register(Exception)
@@ -342,7 +341,7 @@ client.get("/about", headers={"Host": "example.org"}, status=404)
 
 ### `wolfsgi.wsgi.Application`
 
-- `Application(*, resolver, middlewares=(), services=..., sinks=..., events=..., request_cls=Request, errors=...)`
+- `Application(*, resolver=..., middlewares=(), services=..., sinks=..., events=..., request_cls=Request, errors=...)`
 - `use(*components)`: install some [components](../../core/docs/services.md#components).
 - `endpoint`: the resolver, wrapped in the middlewares. It is made once.
 - `resolve(environ)`: the response of a request, or the sink that will answer.

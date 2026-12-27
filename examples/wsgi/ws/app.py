@@ -1,7 +1,6 @@
 import pathlib
 import svcs
 import structlog
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.rendering import formats, responds
 from websockets.sync.server import serve
@@ -20,7 +19,7 @@ class WebsocketApp(Application):
                 websocket.send(f"App {self} responds: {message}.")
 
 
-app = WebsocketApp(resolver=RouteResolver())
+app = WebsocketApp()
 
 
 def websocket_runner():

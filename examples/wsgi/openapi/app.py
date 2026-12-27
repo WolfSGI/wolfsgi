@@ -14,7 +14,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import registry
 from sqlmodel import Field as Column, Session, SQLModel, select
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.jwt import JWTManager, JWTService
 from wolfsgi.jwt.exceptions import InvalidToken
 from wolfsgi.openapi import Model, OpenAPI, validated
@@ -98,7 +97,7 @@ def make_keys(folder: Path) -> JWTService:
 
 def create_app() -> Application:
     folder = Path(tempfile.mkdtemp(prefix="wolf_wsgi_openapi_"))
-    app = Application(resolver=RouteResolver(), middlewares=(
+    app = Application(middlewares=(
         NoAnonymous(
             allowed_urls={"/token", "/openapi.json", "/docs"},
             challenge="Bearer"),))
