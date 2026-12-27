@@ -1,7 +1,45 @@
 # wolf
 
 A web framework: routing, services, middlewares and rendering, that you
-assemble explicitly. This repository has several packages:
+assemble explicitly. This is a complete application, `hello.py`:
+
+```python
+from wolfsgi.wsgi import Application
+from wolfsgi.wsgi.rendering import formats, responds
+
+
+app = Application()
+
+
+@app.resolver.router.register("/hello/{name}")
+@responds(formats.JSON)
+def hello(request):
+    return {"hello": request.route.params["name"]}
+```
+
+wolf is not released yet, and needs Python 3.13 or later. Install it from this
+repository:
+
+```
+pip install \
+  "wolfsgi.core@git+https://github.com/WolfSGI/wolfsgi.git#subdirectory=core" \
+  "wolfsgi.wsgi@git+https://github.com/WolfSGI/wolfsgi.git#subdirectory=wsgi"
+```
+
+`app` is a WSGI application, for any WSGI server: wolf doesn't install one. For
+example, with [granian](https://github.com/emmett-framework/granian), whose
+`--reload` restarts the application when a file changes:
+
+```
+pip install "granian[reload]"
+granian --interface wsgi --blocking-threads 4 --reload hello:app
+```
+
+<http://localhost:8000/hello/you> answers `{"hello":"you"}`. The
+[README of `wolfsgi.wsgi`](wsgi/README.md) continues from here: a page, the
+errors, the services.
+
+## The packages
 
 | Package | |
 |---------|---|
@@ -16,9 +54,8 @@ assemble explicitly. This repository has several packages:
 Each one has its own documentation and its own changelog. The
 [examples](examples/README.rst) are complete applications.
 
-wolf is not released yet, and needs Python 3.13 or later. If you come from an
-earlier version, read the changelogs of [wolfsgi.wsgi](wsgi/CHANGELOG.md) and
-[wolfsgi.core](core/CHANGELOG.md).
+If you come from an earlier version of wolf, read the changelogs of
+[wolfsgi.wsgi](wsgi/CHANGELOG.md) and [wolfsgi.core](core/CHANGELOG.md).
 
 ## What makes it different
 

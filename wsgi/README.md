@@ -18,10 +18,9 @@ pip install \
 ```python
 from html import escape
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.core.resolvers.routing import RouteResolver
 
 
-app = Application(resolver=RouteResolver())
+app = Application()
 
 
 @app.resolver.router.register("/hello/{name}")
@@ -30,9 +29,9 @@ def hello(request):
     return Response.html(f"Hello {name}")
 ```
 
-`app` is a WSGI application, for any WSGI server. We use
-[granian](https://github.com/emmett-framework/granian). If this file is
-`hello.py`:
+`app` is a WSGI application, for any WSGI server: wolf doesn't install one. Here
+is an example with [granian](https://github.com/emmett-framework/granian), if
+this file is `hello.py`:
 
 ```
 pip install granian
@@ -44,6 +43,18 @@ default, there can be hundreds of them: with a database, stay below the number
 of its connections.
 
 Then open <http://localhost:8000/hello/you>.
+
+While you develop, a server can often restart the application each time that a
+file changes. This is an option of the server, not of wolf. The one of granian
+watches the current folder, and needs an extra:
+
+```
+pip install "granian[reload]"
+granian --interface wsgi --blocking-threads 4 --reload hello:app
+```
+
+The files that the application writes there restart it too. Leave out their
+folder, such as `--reload-ignore-dirs mails`.
 
 In production, list the hosts it answers to. The client chooses the host, and
 the absolute URLs are made with it. Any other host gets a 400:
@@ -70,9 +81,10 @@ The log and the threads have to be set too: see
 3. The middlewares are called, the first of the list first: `HTTPSession`,
    `NoAnonymous`, `CORS`, or yours.
 4. The resolver finds the view and calls it.
-5. The view returns a `Response`, or raises a `HTTPError` to refuse. The
-   `html`, `json` and `renderer` decorators of `wolfsgi.wsgi.rendering` make the
-   response from a string or a dict.
+5. The view returns a `Response`, or raises a `HTTPError` to refuse. With
+   `@responds` and a format, such as `formats.HTML` or `formats.JSON`, it can
+   return a string or a dict instead. `@renderer` fills a template first. See
+   [Rendering](docs/rendering.md).
 6. The middlewares receive the response, in the reverse order. `HTTPSession`
    saves the HTTP session here.
 7. The services are closed. `wolfsgi.sql` commits its SQL session here, unless
@@ -146,8 +158,11 @@ them. Here it is [postrider](https://pypi.org/project/postrider/), whose
 | `TrajectResolver`    | `wolfsgi.core.resolvers.traject`   | the path gives an object, made by a factory, then a view for its class |
 | `TraversingResolver` | `wolfsgi.core.resolvers.traversing`| the path is followed from object to object, like folders, then a view for the class of the last one |
 
-Start with `RouteResolver`. `TrajectResolver` suits the objects of a SQL
-database, and `TraversingResolver` a tree of objects, like the ZODB.
+Start with `RouteResolver`: an application has one by default. `TrajectResolver`
+suits the objects of a SQL database, and `TraversingResolver` a tree of objects,
+like the ZODB. Give them to the application:
+`Application(resolver=TrajectResolver())`. See
+[the resolvers](../core/docs/resolvers.md).
 
 ## Going further
 
