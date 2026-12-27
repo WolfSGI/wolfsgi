@@ -28,7 +28,11 @@ class Database:
             return await self.sqlsession.get(model, id)
 
     async def add(self, item: SQLModel) -> None:
-        """wolfsgi.sql commits the SQL session once the request succeeded."""
+        """wolfsgi.sql commits the SQL session once the request succeeded.
+
+        The answer to a refused mutation is a success too, with an error in it:
+        only this savepoint is cancelled, not the whole SQL session.
+        """
         async with self.turn:
-            self.sqlsession.add(item)
-            await self.sqlsession.flush()
+            async with self.sqlsession.begin_nested():
+                self.sqlsession.add(item)

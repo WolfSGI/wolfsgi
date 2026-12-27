@@ -99,7 +99,7 @@ def turns(monkeypatch):
                 current.remove(name)
         monkeypatch.setattr(AsyncSession, name, call)
 
-    for name in ("exec", "get", "flush"):
+    for name in ("exec", "get"):
         one_at_a_time(name)
 
 
@@ -153,6 +153,26 @@ async def test_mutation_with_get(client):
     assert refused.status_code == 400
     assert await execute(client, "/authors", "{ authors { name } }") == {
         "data": {"authors": []}}
+
+
+async def test_email_already_used(client, content):
+    result = await execute(
+        client, "/authors", ADD_AUTHOR, email="Ana@test.com", name="Other")
+    assert result["data"] is None
+    error, = result["errors"]
+    assert error["message"] == "This email is already used."
+    assert error["path"] == ["addAuthor"]
+
+
+async def test_refused_mutation_beside_others(client):
+    """The others are kept: each one has its own savepoint."""
+    result = await execute(client, "/authors", """mutation {
+      ana: addAuthor(email: "ana@test.com", name: "Ana", age: 20) { id }
+      again: addAuthor(email: "ana@test.com", name: "Again", age: 20) { id }
+    }""")
+    assert len(result["errors"]) == 1
+    assert await execute(client, "/authors", "{ authors { name } }") == {
+        "data": {"authors": [{"name": "Ana"}]}}
 
 
 async def test_query_error(client):

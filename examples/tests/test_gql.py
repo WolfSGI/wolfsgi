@@ -67,6 +67,27 @@ def test_mutation_with_get(client):
         "data": {"authors": []}}
 
 
+def test_email_already_used(client, content):
+    result = execute(client, "/authors", """mutation {
+      john: addAuthor(email: "john@test.com", name: "Other", age: 1) { id }
+    }""")
+    assert result["data"] is None
+    error, = result["errors"]
+    assert error["message"] == "This email is already used."
+    assert error["path"] == ["john"]
+
+
+def test_refused_mutation_beside_others(client):
+    """The others are kept: each one has its own savepoint."""
+    result = execute(client, "/authors", """mutation {
+      ana: addAuthor(email: "ana@test.com", name: "Ana", age: 20) { id }
+      again: addAuthor(email: "ana@test.com", name: "Again", age: 20) { id }
+    }""")
+    assert len(result["errors"]) == 1
+    assert execute(client, "/authors", "{ authors { name } }") == {
+        "data": {"authors": [{"name": "Ana"}]}}
+
+
 def test_query_error(client):
     result = execute(client, "/authors", "{ authors { unknown } }")
     assert "unknown" in result["errors"][0]["message"]

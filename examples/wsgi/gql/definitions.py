@@ -1,4 +1,6 @@
 import strawberry
+from graphql import GraphQLError
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from . import models
 
@@ -77,9 +79,14 @@ class AuthorMutation:
             email=email,
             age=age
         )
-        sqlsession.add(author)
         # wolfsgi.sql commits the SQL session once the request has succeeded.
-        sqlsession.flush()
+        # The answer to a refused mutation is a success too, with an error in
+        # it: only this savepoint is cancelled, not the whole SQL session.
+        try:
+            with sqlsession.begin_nested():
+                sqlsession.add(author)
+        except IntegrityError as exc:
+            raise GraphQLError("This email is already used.") from exc
         sqlsession.refresh(author)
         return Person.from_instance(author)
 

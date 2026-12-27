@@ -1,4 +1,6 @@
 import strawberry
+from graphql import GraphQLError
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from . import models
 from .database import Database
@@ -74,7 +76,10 @@ class AuthorMutation:
             self, info: strawberry.Info, email: str, name: str | None, age: int
     ) -> Person:
         author = models.Person(name=name, email=email, age=age)
-        await get_database(info).add(author)
+        try:
+            await get_database(info).add(author)
+        except IntegrityError as exc:
+            raise GraphQLError("This email is already used.") from exc
         return Person.from_instance(author)
 
 
