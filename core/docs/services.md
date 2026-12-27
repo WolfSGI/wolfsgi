@@ -239,6 +239,61 @@ While it is closed, a service can only use those that are still open: the ones
 of a later phase, and the ones of its own phase created before it. Nothing
 checks it.
 
+### Why phases, and not a transaction manager
+
+Any service can take part in the end of the request, not only a SQL session: a
+file, a job, a lock, a mail. It takes a `yield` and `@closing(...)`: no
+interface to implement, and no other package.
+
+A transaction manager goes further: with a commit in two steps, it asks each
+participant whether it is ready, then tells all of them to commit. But this only
+protects what can be prepared, then cancelled. A mail that was sent, or a call
+to the API of a bank, can't be taken back. So they have a phase of their own,
+`AFTER_COMMIT`, once the rest is saved.
+
+In return, the phases guarantee an order, and that a failure stops what follows.
+**They don't guarantee "all or nothing"**. If two services save in `COMMIT`, such
+as two databases, and the second one fails, the first one is already saved:
+
+```python
+class Stock(list):
+    pass
+
+
+@closing(Phase.COMMIT)
+@contextmanager
+def save_stock():
+    stock = Stock()
+    yield stock
+    raise ConnectionError("The database of the stock doesn't answer.")
+
+
+app.services.register_factory(Stock, save_stock)
+
+
+@route("/reserve", methods=["POST"])
+def reserve(request):
+    request.get(Stock).append("a book")
+    # Created last, so saved first.
+    request.get(Orders).append("a book")
+    request.get(Notifications).append("Thank you!")
+    return Response.redirect(request.application_uri)
+
+
+client.post("/reserve", status=500)
+# The order is saved. At least, the mail is not sent.
+assert journal == ["1 saved"]
+```
+
+With a single database, this doesn't happen. For "all or nothing" between
+several ones, use the `transaction` module, if each of them can take part in it.
+A middleware commits its transaction, as in
+[the ZODB example](../../examples/wsgi/zodb/middleware.py), and the services don't
+commit anymore: `wolfsgi.sql` shows it
+[with two databases](../../sql/README.md#two-databases-all-or-nothing). The mails
+stay in `AFTER_COMMIT`: if this transaction can't be committed, the middleware
+raises the error, and they are not sent.
+
 ### Streaming a response
 
 A stream is read when the response is sent, so once the services are closed. It

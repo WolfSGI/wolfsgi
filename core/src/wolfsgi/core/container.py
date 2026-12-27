@@ -142,6 +142,10 @@ What the phases can't do
   for an error in `RELEASE`. When it matters, save the message with the data,
   and send it later from a queue.
 
+- Guarantee "all or nothing" between two services of `Phase.COMMIT`, such as
+  two databases: if the second one fails, the first one is already saved. The
+  `transaction` module can do it, with a middleware.
+
 - Cancel what the first phase did outside of the database. A file stored
   before a failing SQL commit remains, unless its service removes it.
 
