@@ -44,6 +44,12 @@ def announced_classes(annotation: t.Any) -> list[type[t.Any]]:
     return [annotation] if isclass(annotation) else []
 
 
+def requirement_values(request: RequestProtocol) -> dict[str, t.Any]:
+    """What the requirements of the views and the factories receive."""
+    # A new dict: see `RouteResolver.resolve`.
+    return {**request.extra, 'request': request}
+
+
 class ViewRegistry(TypedRouter):
     """The views of the contexts, by class."""
 
@@ -54,8 +60,7 @@ class ViewRegistry(TypedRouter):
         if not path.startswith('/'):
             path = f'/{path}'
 
-        # A new dict: see `RouteResolver.resolve`.
-        extra = {**request.extra, 'request': request}
+        extra = requirement_values(request)
         view = self.match(context, path, request.method, extra=extra)
         if view is None:
             groups = self.get_groups(context, path)
@@ -106,7 +111,11 @@ class ContextRegistry(TypedRouter):
             (path, cls) for cls in announced_classes(sig.return_annotation)])
 
     def find_step(
-            self, root: t.Any, path: str, method: str
+            self,
+            root: t.Any,
+            path: str,
+            method: str,
+            request: RequestProtocol,
     ) -> tuple[MatchedRoute, str, str] | None:
         """The factory for the longest beginning of a path, not called yet.
 
@@ -116,9 +125,11 @@ class ContextRegistry(TypedRouter):
         if not matchers:
             # Often the last object: only its views are left to try.
             return None
+        # At each step: the previous factory may have added something.
+        extra = requirement_values(request)
         for stub, branch in paths(path):
             for matcher in matchers:
-                found = matcher.get(stub, method)
+                found = matcher.get(stub, method, extra)
                 if found:
                     return found, stub, branch
         return None
@@ -131,7 +142,7 @@ class ContextRegistry(TypedRouter):
         request: RequestProtocol,
         partial: bool = None,
     ) -> t.Tuple[t.Any, str]:
-        while step := self.find_step(root, path, method):
+        while step := self.find_step(root, path, method, request):
             found, stub, path = step
             obj = found.component(request, root, **found.params)
             if obj is None:

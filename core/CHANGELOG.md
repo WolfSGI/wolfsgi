@@ -94,6 +94,10 @@ too.
   accepts the factories that announce a union, or a parent of the target.
 - `ContextRegistry.find_step` finds the next factory of a path without calling
   it. `wolfsgi.asgi.traject` uses it, to await the factories.
+- The factories of `ContextRegistry` use their `requirements`, as the views do.
+  A factory that had some was never used. `ContextRegistry.resolve` thus needs a
+  request, with its `extra`. See
+  [the factories](docs/resolvers.md#the-factories).
 - The factories of `ContextRegistry` can have their annotations as text, with
   `from __future__ import annotations`: no URL was found through them. A name
   that is only imported under `TYPE_CHECKING` is now a `NameError`, when the

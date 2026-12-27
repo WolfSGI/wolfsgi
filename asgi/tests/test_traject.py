@@ -284,3 +284,42 @@ def test_views_of_traversing(threads):
     app.services.register_value(PublicationRoot, PublicationRoot())
     assert call(app, "/").text == "PublicationRoot"
     assert threads == ["thread"]
+
+
+class Is:
+    def __init__(self, expected):
+        self.expected = expected
+
+    def matches(self, value):
+        return value == self.expected
+
+
+@pytest.mark.parametrize("sync", (True, False))
+def test_requirements_of_a_factory(sync):
+    """They see what the previous factory gave, even an async one."""
+    app = Application(resolver=TrajectResolver())
+    contexts = app.resolver.contexts
+
+    @contexts.register(Application, "/folders/{uid}")
+    async def get_folder(request, root, *, uid) -> Folder:
+        await asyncio.sleep(0)
+        request.extra["kind"] = uid
+        return Folder(uid)
+
+    if sync:
+        def get_document(request, folder) -> Document:
+            return Document("sync")
+    else:
+        async def get_document(request, folder) -> Document:
+            return Document("async")
+
+    contexts.register(
+        Folder, "/document", requirements={"kind": Is("a")})(get_document)
+
+    @app.resolver.views.register(Folder, "/")
+    async def view(request, *, context):
+        return Response(200, context.uid)
+
+    found, refused = call(app, "/folders/a/document", "/folders/b/document")
+    assert (found.status_code, found.text) == (200, "sync" if sync else "async")
+    assert refused.status_code == 404

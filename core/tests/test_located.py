@@ -78,7 +78,7 @@ def test_located_by_traject():
     contexts.register(object, "/folders/{folder_id}")(get_folder)
     contexts.register(Folder, "/documents/{name}")(get_document)
     document = Document()
-    request = SimpleNamespace(folder=Folder(doc=document))
+    request = SimpleNamespace(folder=Folder(doc=document), extra={})
     root = object()
 
     leaf, view_path = contexts.resolve(

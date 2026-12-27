@@ -44,7 +44,7 @@ class ContextRegistry(AwaitedRouter, traject.ContextRegistry):
     """The factories of the contexts."""
 
     async def resolve(self, root, path, method, request, partial=None):
-        while step := self.find_step(root, path, method):
+        while step := self.find_step(root, path, method, request):
             found, stub, path = step
             obj = await found.component(request, root, **found.params)
             if obj is None:
