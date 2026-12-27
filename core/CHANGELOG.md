@@ -53,10 +53,10 @@ too.
   `PostOffice(path, create_message)`. Use that of
   [postrider](https://pypi.org/project/postrider/),
   `from postrider import create_message`, or yours. `Mailman.post` keeps the same
-  arguments, and gives them to it. `Mailman.create_message` is this function, and
-  can't be called on the class anymore: the one that `wolfsgi.core` had forgot
-  the `Date` and `Message-ID` headers. For other headers, see
-  [the mails](docs/services.md#mails-postoffice).
+  arguments, gives them to it, and returns the message, to complete or remove
+  it. `Mailman.create_message` is this function, and can't be called on the class
+  anymore: the one that `wolfsgi.core` had forgot the `Date` and `Message-ID`
+  headers. See [the mails](docs/services.md#mails-postoffice).
 - When a service fails while it is closed, like a SQL commit, the client
   receives a 500. The error was only logged.
 - The phases don't concern what a middleware saves, before the services are

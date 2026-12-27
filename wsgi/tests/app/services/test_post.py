@@ -19,13 +19,25 @@ def test_mailman():
     mailman = Mailman(factory)
     assert len(mailman) == 0
     files = {"a.txt": "/a.txt"}
-    mailman.post(
+    message = mailman.post(
         "me@test.com", ["you@test.com"], "My subject", "A text.",
         html="<p>A text.</p>", files=files)
     factory.assert_called_once_with(
         "me@test.com", ["you@test.com"], "My subject", "A text.",
         html="<p>A text.</p>", files=files)
-    assert list(mailman) == [factory.return_value]
+    assert message is factory.return_value
+    assert list(mailman) == [message]
+
+
+def test_mailman_remove():
+    """Even among messages with the same content."""
+    mailman = Mailman(create_message)
+    first, second = [
+        mailman.post("me@test.com", ["you@test.com"], "My subject", "A text.")
+        for _ in range(2)]
+    mailman.remove(second)
+    remaining, = mailman
+    assert remaining is first
 
 
 @pytest.mark.parametrize("error, status, sent", [

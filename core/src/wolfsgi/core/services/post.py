@@ -48,9 +48,12 @@ class Mailman(deque[Message]):
             text: str,
             html: str | None = None,
             files: Files | None = None
-    ) -> None:
-        self.append(self.create_message(
-            origin, targets, subject, text, html=html, files=files))
+    ) -> Message:
+        """The message can be changed or removed until the request ends."""
+        message = self.create_message(
+            origin, targets, subject, text, html=html, files=files)
+        self.append(message)
+        return message
 
 
 class PostOffice(Installable):

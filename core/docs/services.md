@@ -435,26 +435,25 @@ assert len(list(Path("mails/new").iterdir())) == 1
 ```
 
 - `Mailman.post(origin, targets, subject, text, html=None, files=None)` gives
-  its arguments to `create_message`, and keeps the `email.message.Message` that
-  it returns. `files` is a dict: a name, then a path or a binary file. The
-  function of postrider reads the files immediately.
+  its arguments to `create_message`, and returns the `email.message.Message`.
+  `files` is a dict: a name, then a path or a binary file. The function of
+  postrider reads the files immediately.
 - `Mailman.append(message)` posts a message that is already made.
+- `Mailman.remove(message)` gives up a message that was posted.
 
-For other headers, create the message with `Mailman.create_message`, the function
-given to `PostOffice`, and complete it before it is posted:
+The messages are written at the end of the request. Until then, they can be
+completed, with other headers for example:
 
 ```python
 @route("/question", methods=["POST"])
 def question(request):
-    mailman = request.get(Mailman)
-    message = mailman.create_message(
+    message = request.get(Mailman).post(
         "shop@example.com",
         ["support@example.com"],
         "A question",
         "Do you sell tea?",
     )
     message["Reply-To"] = "ana@example.com"
-    mailman.append(message)
     return Response.redirect(request.application_uri)
 
 
