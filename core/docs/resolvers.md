@@ -379,6 +379,8 @@ path by name.
   only imported under `TYPE_CHECKING` is a `NameError`.
 - Without an object, it returns `None`: this is a 404. It can also raise a
   `HTTPError`.
+- It can be `async def` with the `TrajectResolver` of
+  [wolfsgi.asgi](../../asgi/README.md#the-objects-of-a-path) only.
 
 ```python
 client.get("/folders/2", status=404)

@@ -95,6 +95,45 @@ SQL sessions, sync and async, are those of
 - `on_init` is sent by the lifespan of the server. The registry of the services
   is closed at the end.
 
+## The objects of a path
+
+The [`TrajectResolver`](../core/docs/resolvers.md#trajectresolver) of
+`wolfsgi.asgi.traject` finds an object from the path, then a view for its class.
+Its factories can be async, as the views:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+from wolfsgi.asgi import Application, Response
+from wolfsgi.asgi.traject import TrajectResolver
+
+app = Application(resolver=TrajectResolver())
+
+
+@app.resolver.contexts.register(Application, "/folders/{folder_id}")
+async def get_folder(request, root, *, folder_id: str) -> Folder:
+    sqlsession = await request.aget(AsyncSession)
+    return await sqlsession.get(Folder, folder_id)
+
+
+@app.resolver.views.register(Folder, "/", name="view")
+async def view_folder(request, *, context):
+    return Response.json({"title": context.title})
+```
+
+- **The rule is that of the views**: an `async def` factory runs in the loop, a
+  `def` one in a thread. The two can follow each other in a path. One that only
+  reads some memory is faster as `async def`: it does without the thread.
+- A factory that returns `None` is a 404.
+- **`ContextRegistry` and `ViewRegistry` come from `wolfsgi.asgi.traject` too.**
+  Those of `wolfsgi.core` can be merged with them, with `|` or `|=`: their
+  functions are then awaited, in a thread if they are `def`. A `Router` of
+  `wolfsgi.core` can be merged with the one of `wolfsgi.asgi` in the same way.
+- **The consumers of the
+  [`TraversingResolver`](../core/docs/resolvers.md#traversingresolver) stay
+  synchronous**, and run in the loop: they are made for objects in memory.
+  Given the `ViewRegistry` of `wolfsgi.asgi.traject`, its views follow the rule:
+  `TraversingResolver(views=ViewRegistry())`.
+
 ## Which services in which view
 
 All those of `wolfsgi.core` can be used in both kinds of views. In an `async def`
@@ -336,6 +375,4 @@ resources, the static files and the `login_url` of the middlewares.
 
 ## What is missing
 
-- The consumers and the factories of the two other resolvers run in the loop.
-  Their sync views need `pipeline=[as_async]` to run in a thread.
-- Only asyncio is supported, not trio.
+Only asyncio is supported, not trio.
