@@ -30,42 +30,42 @@ def start(app):
 
 
 def routing_app():
-    from routing.app import app
+    from wsgi.routing.app import app
     return start(app)
 
 
 def traject_app():
-    from traject.app import app
+    from wsgi.traject.app import app
     return start(app)
 
 
 def zodb_app():
-    from zodb.app import app
+    from wsgi.zodb.app import app
     return start(app)
 
 
 def zodb_async_app():
-    from zodb_async.app import app
+    from wsgi.zodb_async.app import app
     return start(app)
 
 
 def graphql_app():
-    from gql.app import app
+    from wsgi.gql.app import app
     return start(app)
 
 
 def upload_app():
-    from fileupload.app import app
+    from wsgi.fileupload.app import app
     return start(app)
 
 
 def jobs_app():
-    from jobs.app import app
+    from wsgi.jobs.app import app
     return start(app)
 
 
 def websockets_app():
-    from ws.app import app, websocket_runner
+    from wsgi.ws.app import app, websocket_runner
     start(app)
     wst = threading.Thread(target=websocket_runner)
     wst.daemon = True
@@ -75,12 +75,12 @@ def websockets_app():
 
 def api_app():
     # An ASGI server starts the application itself.
-    from api.app import app
+    from asgi.api.app import app
     return app
 
 
 def openapi_app():
-    from openapi.app import create_app
+    from asgi.openapi.app import create_app
     return create_app()
 
 

@@ -1,7 +1,7 @@
 import pytest
 
 
-EXAMPLE = ("graphql", "gql")
+EXAMPLE = ("graphql", "wsgi/gql")
 
 ADD_AUTHOR = """mutation {
   addAuthor(email: "john@test.com", name: "John", age: 45) { id }

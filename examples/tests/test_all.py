@@ -3,7 +3,9 @@ import pytest
 from webtest import TestApp
 
 
-PACKAGES = ("routing", "fileupload", "gql", "traject", "zodb", "jobs")
+PACKAGES = (
+    "wsgi/routing", "wsgi/fileupload", "wsgi/gql", "wsgi/traject",
+    "wsgi/zodb", "wsgi/jobs")
 
 
 def test_all(examples, monkeypatch):

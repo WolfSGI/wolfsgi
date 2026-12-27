@@ -26,6 +26,6 @@ def queue_unavailable(handler):
             raise HTTPError(
                 503,
                 "The job queue is unavailable: Redis does not answer.\n"
-                "See jobs/README.rst to start it."
+                "See wsgi/jobs/README.rst to start it."
             ) from exc
     return check_queue

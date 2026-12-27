@@ -1,4 +1,4 @@
-"""The only example for an ASGI server. Its data are in a temporary folder."""
+"""Served by a real ASGI server. Its data are in a temporary folder."""
 import asyncio
 import socket
 import subprocess

@@ -23,7 +23,7 @@ Hiding a link protects nothing: the view always needs its own rule.
 
 `requires` gives the rule the context of the view, or None without one. With
 `RouteResolver`, a previous step of the pipeline can provide it: see
-`with_folder` in `routing/folder.py`. A view can also load an object by
+`with_folder` in `wsgi/routing/folder.py`. A view can also load an object by
 itself, then call `check`.
 
 An anonymous user is always refused, without calling the rule.

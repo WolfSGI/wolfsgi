@@ -31,9 +31,14 @@ def examples(tmp_path, monkeypatch):
     known = set(sys.modules)
 
     def start(command: str, *packages: str):
-        """Give the application that the command serves."""
-        for package in packages or (command,):
+        """Give the application that the command serves.
+
+        The packages are the folders that it needs, like `wsgi/routing`.
+        """
+        for package in packages:
             shutil.copytree(EXAMPLES / package, root / package, ignore=DATA)
+            group = Path(package).parent
+            shutil.copy(EXAMPLES / group / "__init__.py", root / group)
 
         served = []
         example = import_module("example")

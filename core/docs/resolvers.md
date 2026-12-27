@@ -282,7 +282,7 @@ assert client.get("/tag/any").json == "http://localhost/tag/a%20b?page=2"
 A view that needs an object loads it by itself. When several views need the
 same one, a step of their pipeline can load it, and give it as their context:
 see `with_folder` in the
-[routing example](../../examples/routing/folder.py).
+[routing example](../../examples/wsgi/routing/folder.py).
 
 ## `TrajectResolver`
 
@@ -553,7 +553,7 @@ thus hides this view.
 
 With a database, `PublicationRoot` is registered with a factory, which asks for
 the connection: see the
-[zodb example](../../examples/zodb).
+[zodb example](../../examples/wsgi/zodb).
 
 ### Consumers
 

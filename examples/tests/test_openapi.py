@@ -12,7 +12,7 @@ def anyio_backend():
 
 @pytest.fixture
 async def client(examples):
-    app = examples("openapi")
+    app = examples("openapi", "asgi/openapi")
     async with running(app), AsyncClient(
             transport=ASGITransport(app), base_url="http://test") as client:
         yield client

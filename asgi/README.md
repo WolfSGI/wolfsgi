@@ -35,7 +35,7 @@ async def chat(request):
     return WebSocketResponse(talk)
 ```
 
-The [api example](../examples/api/app.py) is a complete application.
+The [api example](../examples/asgi/api/app.py) is a complete application.
 `@responds` and the formats have [their own page](../core/docs/formats.md). The
 SQL sessions, sync and async, are those of
 [wolfsgi.sql](../sql/README.md).

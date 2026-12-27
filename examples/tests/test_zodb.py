@@ -6,7 +6,7 @@ from wolfsgi.wsgi import Request, Response
 from ZODB import Connection
 
 
-EXAMPLE = ("zodb",)
+EXAMPLE = ("zodb", "wsgi/zodb")
 
 
 def login(client, password="test"):
@@ -92,7 +92,7 @@ def test_failures(user):
 @pytest.fixture
 def call(client):
     """Execute a function in a transaction, with the services."""
-    from zodb.middleware import TransactionMiddleware
+    from wsgi.zodb.middleware import TransactionMiddleware
 
     def call(handler):
         request = Request(EnvironBuilder.blank("/").environ)

@@ -3,7 +3,7 @@ from webtest import TestApp
 from wolfsgi.wsgi import Mapping
 
 
-EXAMPLE = ("traject",)
+EXAMPLE = ("traject", "wsgi/traject")
 
 
 def login(client, name, password=None):
@@ -137,7 +137,8 @@ def test_edit_document(client):
 
 def test_edit_document_under_a_prefix(examples):
     # As `example.py all` does. The redirection stays in the application.
-    client = TestApp(Mapping({"/traject": examples("traject")}))
+    client = TestApp(Mapping({
+        "/traject": examples("traject", "wsgi/traject")}))
     form = client.get("/traject/login").form
     form["username"] = form["password"] = "bob"
     form.submit("login")

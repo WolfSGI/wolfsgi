@@ -8,8 +8,7 @@ process, executes the task. The queue is in Redis, and uses `rq`.
 - `tasks.py`: what the worker executes
 - `views.py`: start a job, then follow it
 
-Run Redis and a worker, each in its own terminal, from the root of the
-repository:
+Run Redis and a worker, each in its own terminal, from the `examples` folder:
 
 .. code-block:: bash
 

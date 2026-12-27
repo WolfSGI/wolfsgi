@@ -111,11 +111,11 @@ ENV/
 .\#*
 
 # Data written by the examples, next to their code
-/*/database.db
-/*/example.fs*
-/*/sessions/
-/*/test.mail/
-/fileupload/uploads/
+/wsgi/*/database.db
+/wsgi/*/example.fs*
+/wsgi/*/sessions/
+/wsgi/*/test.mail/
+/wsgi/fileupload/uploads/
 
 # rebar3
 /_build/

@@ -9,7 +9,7 @@ from websockets.sync.server import serve
 def app(examples, monkeypatch):
     # The command also runs the websocket server, on a fixed port.
     monkeypatch.setattr(threading.Thread, "start", lambda thread: None)
-    app = examples("websockets", "ws")
+    app = examples("websockets", "wsgi/ws")
     monkeypatch.undo()
     return app
 

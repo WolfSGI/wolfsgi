@@ -2,7 +2,7 @@ import pytest
 from mailbox import Maildir
 
 
-EXAMPLE = ("routing",)
+EXAMPLE = ("routing", "wsgi/routing")
 EMAIL = "bob@example.com"
 PASSWORD = "secret"
 
@@ -210,6 +210,7 @@ def test_error(client):
 
 def test_mailer(client, tmp_path):
     client.get("/test/mailer").mustcontain("I sent an email.")
-    message, = Maildir(tmp_path / "examples" / "routing" / "test.mail")
+    message, = Maildir(
+        tmp_path / "examples" / "wsgi" / "routing" / "test.mail")
     assert message["To"] == "toto@test.com"
     assert message["Subject"] == "Test"

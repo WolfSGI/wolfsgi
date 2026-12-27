@@ -4,7 +4,7 @@ from svcs import Container
 from webtest import Upload
 
 
-EXAMPLE = ("upload", "fileupload")
+EXAMPLE = ("upload", "wsgi/fileupload")
 
 
 def upload(client, content=b"Some text.", name="notes.txt", metadata="{}"):
@@ -35,7 +35,7 @@ def test_index(client):
 
 
 def test_upload(client):
-    from fileupload.storage import Storage
+    from wsgi.fileupload.storage import Storage
 
     content = b"0123456789" * 1000  # More than one block.
     ticket = upload(client, content)
@@ -87,7 +87,7 @@ def test_metadata_named_as_ours(client):
 
 
 def test_store_without_ticket(client):
-    from fileupload.storage import Storage
+    from wsgi.fileupload.storage import Storage
 
     with Container(client.app.services) as services:
         storage = services.get(Storage)
@@ -125,7 +125,7 @@ def test_submit(client):
 
 
 def test_failed_upload_is_not_stored(client, monkeypatch):
-    from fileupload.storage import Uploader
+    from wsgi.fileupload.storage import Uploader
 
     def upload_and_fail(self, binary, metadata):
         original(self, binary, metadata)
@@ -141,7 +141,7 @@ def test_failed_upload_is_not_stored(client, monkeypatch):
 
 
 def test_failed_storage_is_an_error(client, monkeypatch):
-    from fileupload.storage import Storage
+    from wsgi.fileupload.storage import Storage
 
     def fail(self, *args, **kwargs):
         raise OSError("No space left.")

@@ -14,7 +14,7 @@ from webtest import TestApp
 def app(examples, monkeypatch):
     # Nothing listens there, even if you have a Redis running.
     monkeypatch.setenv("RQ_REDIS_URL", "redis://localhost:1")
-    return examples("jobs")
+    return examples("jobs", "wsgi/jobs")
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def client(app):
 @pytest.fixture
 def queue(app, monkeypatch):
     """The queue of the application, with a Redis in memory."""
-    from jobs import tasks
+    from wsgi.jobs import tasks
 
     monkeypatch.setattr(tasks.time, "sleep", lambda duration: None)
     queue = Queue(connection=FakeRedis())
@@ -45,12 +45,12 @@ def test_without_redis(client):
     # The application starts, only the queue is missing.
     client.get("/", status=200)
     client.post("/jobs", status=503).mustcontain(
-        "The job queue is unavailable", "jobs/README.rst")
+        "The job queue is unavailable", "wsgi/jobs/README.rst")
     client.get("/jobs/some-job", status=503)
 
 
 def test_queue_configuration(app):
-    from jobs.queue import JobQueue
+    from wsgi.jobs.queue import JobQueue
 
     queue = JobQueue("redis://example.com:1234", name="slow").queue
     options = queue.connection.connection_pool.connection_kwargs
@@ -76,7 +76,7 @@ def test_job(client, queue):
 
 
 def test_failed_job(client, queue, monkeypatch):
-    from jobs import tasks
+    from wsgi.jobs import tasks
 
     def fail(*args):
         raise RuntimeError("A mistake.")
@@ -100,7 +100,7 @@ def test_start_needs_a_post(client, queue):
 
 
 def test_roll_dice(queue):
-    from jobs.tasks import roll_dice
+    from wsgi.jobs.tasks import roll_dice
 
     dice = roll_dice(5)
     assert len(dice) == 5
@@ -115,7 +115,7 @@ def test_real_worker(examples, tmp_path, monkeypatch):
     """The commands of the README: a Redis, and a worker in its own process."""
     # Read by the application, and by the worker.
     monkeypatch.setenv("RQ_REDIS_URL", os.environ["TEST_REDIS_URL"])
-    client = TestApp(examples("jobs"))
+    client = TestApp(examples("jobs", "wsgi/jobs"))
     url = start(client).location
     client.get(url).mustcontain("queued")
 
