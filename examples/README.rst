@@ -68,10 +68,23 @@ Command        Folder             What it shows
 `asgi_traject` `asgi/traject`     `TrajectResolver`: folders and documents, found
                                   by `async def` factories in a SQL database.
                                   It starts empty: see below
+`asgi_graphql` `asgi/gql`         the GraphQL of `wsgi/gql`, with async resolvers:
+                                  the same queries can be sent
 ============== ================== =============================================
 
-`traject` and `openapi` exist on both servers: `traject` and `wsgi_openapi` are
-for WSGI, `asgi_traject` and `openapi` for ASGI.
+Three examples exist on both servers:
+
+============== ==============
+WSGI           ASGI
+============== ==============
+`traject`      `asgi_traject`
+`wsgi_openapi` `openapi`
+`graphql`      `asgi_graphql`
+============== ==============
+
+strawberry runs the async resolvers of a query together, but a SQL session only
+does one thing at a time. In `asgi_graphql`, they share it through a small class
+that makes them wait for their turn: see `asgi/gql/database.py`.
 
 To try `asgi_traject`, add a folder, then a document in it, at the URL that is
 answered:

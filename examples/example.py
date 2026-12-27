@@ -84,8 +84,8 @@ def openapi_app():
     return create_app()
 
 
-# `openapi` and `traject` exist on both servers. The one added last has the name
-# of its server first.
+# What exists on both servers: the one added last has the name of its server
+# first.
 def wsgi_openapi_app():
     from wsgi.openapi.app import create_app
     return start(create_app())
@@ -93,6 +93,11 @@ def wsgi_openapi_app():
 
 def asgi_traject_app():
     from asgi.traject.app import app
+    return app
+
+
+def asgi_graphql_app():
+    from asgi.gql.app import app
     return app
 
 
@@ -167,6 +172,11 @@ def wsgi_openapi(host: str="0.0.0.0", port: int=8000):
 @cli
 def asgi_traject(host: str="0.0.0.0", port: int=8000):
     serve(asgi_traject_app, host, port, interface="asgi")
+
+
+@cli
+def asgi_graphql(host: str="0.0.0.0", port: int=8000):
+    serve(asgi_graphql_app, host, port, interface="asgi")
 
 
 @cli
