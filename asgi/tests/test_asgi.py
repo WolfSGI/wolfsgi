@@ -337,6 +337,43 @@ async def test_awaited_http_session(make_store):
         assert response.text == "None"
 
 
+async def test_logout_cancelled_while_saving():
+    """The client leaves: the HTTP session it had is deleted anyway."""
+    saving = asyncio.Event()
+
+    class SlowStore(AsyncRedisStore):
+
+        async def set(self, sid, session):
+            await super().set(sid, session)
+            saving.set()
+            await asyncio.sleep(0.05)
+
+    middleware = HTTPSession(
+        store=SlowStore(redis_store().redis, 60), secret="s", salt="s")
+    app = Application(middlewares=(middleware,))
+
+    @app.resolver.router.register("/")
+    @ondemand
+    async def logout(session: BrowserSession):
+        session.clear()
+        session.renew()
+        return Response(204)
+
+    store = middleware.store
+    await AsyncRedisStore.set(store, "known", {"user": "bob"})
+    cookie = f"sid={middleware.manager.sign_id('known')}"
+    async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test") as client:
+        leaving = asyncio.create_task(
+            client.get("/", headers={"Cookie": cookie}))
+        await saving.wait()
+        leaving.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await leaving
+    assert await store.get("known") == {}
+
+
 def test_http_session_in_a_thread():
     """A store that blocks never runs in the loop, with `aget`."""
     threads = []
