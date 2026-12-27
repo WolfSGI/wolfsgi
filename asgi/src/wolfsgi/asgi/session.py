@@ -1,7 +1,7 @@
 import asyncio
 from http_session import Session, SessionData, Store
+from http_session.aio import AsyncStore, ThreadedStore
 from wolfsgi.core.middlewares.session import BaseHTTPSession
-from wolfsgi.asgi.stores import AsyncStore, ThreadedStore
 
 
 class RequestSession(Session):
@@ -61,6 +61,7 @@ class HTTPSession(BaseHTTPSession):
             await session.load()  # `save` doesn't need the data to be read.
             await self.awaited.set(session.sid, session.data)
             if session.sid != sid and await self.awaited.get(sid):
+                # It was renewed: the previous one must not be used again.
                 await self.awaited.delete(sid)
         elif session.accessed and not session.new:
             await self.awaited.touch(session.sid)

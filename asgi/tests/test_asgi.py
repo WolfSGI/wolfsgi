@@ -11,6 +11,7 @@ from authsources.protocols import Challenge, Getter, Preflight
 from authsources.source import Source, SourceAction
 from authsources.sources.mapping import DictSource, Login
 from http_session import Session as BrowserSession, Store
+from http_session_redis import AsyncRedisStore
 from kettu.cors import CORSPolicy
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
@@ -24,7 +25,6 @@ from wolfsgi.asgi.auth import BaseAuthenticator, SessionAuthenticator
 from wolfsgi.asgi.decorators import ondemand, responds
 from wolfsgi.core import formats
 from wolfsgi.asgi.middlewares import CORS, HTTPSession, NoAnonymous, Protected
-from wolfsgi.asgi.stores import AsyncRedisStore
 from wolfsgi.asgi.threads import in_thread
 
 
@@ -310,8 +310,7 @@ async def test_awaited_http_session(make_store):
     @register("/renew")
     @ondemand
     async def renew(session: BrowserSession):
-        session["n"] = session["n"]
-        session.sid = "another"
+        session.renew()
         return Response(204)
 
     @register("/read")
@@ -323,9 +322,19 @@ async def test_awaited_http_session(make_store):
             transport=httpx.ASGITransport(app=app),
             base_url="http://test") as client:
         found = [(await client.get(path)).text for path in (
-            "/async", "/async", "/sync", "/read", "/renew", "/read")]
-        assert client.cookies["sid"].startswith("another.")
-        assert found == ["1", "2", "3", "3", "", "3"]
+            "/async", "/async", "/sync", "/read")]
+        assert found == ["1", "2", "3", "3"]
+
+        previous = client.cookies["sid"]
+        await client.get("/renew")
+        assert client.cookies["sid"].split(".")[0] != previous.split(".")[0]
+        assert (await client.get("/read")).text == "3"
+
+        # The previous one is deleted.
+        client.cookies.clear()
+        response = await client.get(
+            "/read", headers={"Cookie": f"sid={previous}"})
+        assert response.text == "None"
 
 
 def test_http_session_in_a_thread():
@@ -368,18 +377,6 @@ def test_async_store_without_aget():
 
     cookie = f"sid={middleware.manager.sign_id('known')}"
     assert call(app, headers={"Cookie": cookie}).status_code == 204
-
-
-async def test_redis_store():
-    store = redis_store(300)
-    assert await store.get("one") is None
-    await store.set("one", {"n": 1})
-    assert await store.get("one") == {"n": 1}
-    await store.client.expire("session:one", 10)
-    await store.touch("one")
-    assert await store.client.ttl("session:one") > 10
-    await store.delete("one")
-    assert await store.get("one") is None
 
 
 def test_bodies(app, tmp_path):

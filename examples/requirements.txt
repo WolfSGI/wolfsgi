@@ -3,7 +3,7 @@ aiosqlite
 authsources >= 0.6
 colander
 granian
-http_session_file >= 0.3.1
+http_session_file >= 0.4
 minicli
 pydantic
 pyhamcrest

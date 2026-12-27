@@ -26,11 +26,8 @@ class HTTPSession(BaseHTTPSession):
                 session.save()
 
             if session.modified:
+                # If it was renewed, the previous one is deleted too.
                 session.persist()
-                if session.sid != sid and self.store.get(sid):
-                    # It was renewed: the previous one must not be used again.
-                    # Some stores fail to delete what they don't have.
-                    self.store.delete(sid)
             elif session.accessed and not session.new:
                 # Nothing to save: only its lifetime is extended, like that of
                 # the cookie.

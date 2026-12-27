@@ -71,6 +71,9 @@ the resolvers and the parsers are in
 - This cookie is only sent to the host that gave it. Set `domain` to share it
   with the subdomains.
 - The id of the HTTP session changes when a user logs in or out.
+- `http_session` 0.5 or newer is needed, with the matching version of its stores.
+  They write JSON and not `pickle` anymore: empty the store when upgrading, or
+  the existing HTTP sessions raise an error.
 - `Protected` leaves open the login page, and what is under it.
 
 **Rendering**

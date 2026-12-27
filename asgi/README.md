@@ -64,8 +64,9 @@ SQL sessions, sync and async, are those of
 - **The views and the closings have their own threads**, apart from those of
   asyncio that `in_thread` uses. With the same ones, views waiting for a
   connection would leave no thread to give one back.
-- **The store of the HTTP sessions is async or not.** That of http_session runs
-  in a thread, `AsyncRedisStore` of `wolfsgi.asgi.stores` is awaited. In an async
+- **The store of the HTTP sessions is async or not.** A `Store` of http_session
+  runs in a thread. An `AsyncStore` is awaited, like the `AsyncRedisStore` of
+  `http_session_redis`, that `pip install wolfsgi.asgi[redis]` adds. In an async
   view, `await request.aget(Session)` or `@ondemand` read the HTTP session
   first. With `request.get`, a sync store blocks the loop, and an async one is
   an error.

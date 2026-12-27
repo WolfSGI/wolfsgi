@@ -150,7 +150,9 @@ dict.
 The data is in a *store*, on the server. The browser only has a signed cookie,
 with the id of the HTTP session. There are packages with a store for the
 [files](https://pypi.org/project/http_session_file/), Redis, Memcached or
-SQLite. A store in memory, for a test, is short:
+SQLite. They write JSON: keep numbers, strings, lists and dicts in the HTTP
+session. The id of the users is there too: it has to be one of them, and not a
+`UUID`. A store in memory, for a test, is short:
 
 ```python
 from copy import deepcopy
