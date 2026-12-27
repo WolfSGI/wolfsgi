@@ -29,6 +29,12 @@ filtered and linked to in the same way. See
 [the resolvers](core/docs/resolvers.md), or write yours: it is a class with
 a `resolve` method.
 
+**The path is not the only thing that chooses a view.** Several views can share
+a URL, each with its *requirements*: on the request, such as the format that the
+client prefers, or on the object that was found, such as an invoice that is
+already paid. No view starts with a list of `if`. See
+[the requirements](core/docs/resolvers.md#requirements).
+
 **When the path is followed from object to object, each class has its own
 rules.** A *consumer* tells how to go from an object to the next one. It is
 registered for a class, outside of it: your models know nothing about URLs. It

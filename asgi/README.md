@@ -124,6 +124,9 @@ async def view_folder(request, *, context):
   `def` one in a thread. The two can follow each other in a path. One that only
   reads some memory is faster as `async def`: it does without the thread.
 - A factory that returns `None` is a 404.
+- A factory can put something in `request.extra`, for the
+  [requirements](../core/docs/resolvers.md#a-view-for-a-state-of-the-object) of
+  the views: they are checked after it, even if it is async.
 - **`ContextRegistry` and `ViewRegistry` come from `wolfsgi.asgi.traject` too.**
   Those of `wolfsgi.core` can be merged with them, with `|` or `|=`: their
   functions are then awaited, in a thread if they are `def`. A `Router` of

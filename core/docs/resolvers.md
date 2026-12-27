@@ -13,6 +13,10 @@ With the last two, the object that was found is the *context* of the view. What
 depends on it, such as the permissions, the menu or the links, can be written
 once for each class of object, instead of once for each URL.
 
+With all of them, several views can share a URL: their
+[requirements](#requirements) choose between them, on the request or on the
+object.
+
 ## What they have in common
 
 ```python
@@ -118,9 +122,8 @@ These are two dicts of the request, `request.params` and `request.extra`:
 
 - `Params` has the variables of the path. `request.route.params` has them too.
   A step of a pipeline can add others.
-- `Extra` has what the requirements are checked against. A middleware can add
-  something, before the view is chosen. The requirements also receive the
-  `request`, which is not in this dict.
+- `Extra` has the values that the [requirements](#requirements) of the views are
+  checked against. It is empty until your application puts something in it.
 
 They are services too: `request.get(Params)`, the annotation of an `@ondemand`
 view and the factory of a service give the same dicts.
@@ -179,21 +182,28 @@ assert client.get("/next/2026").json == {"year": 2027}
 
 ### Requirements
 
-Several views can share a path. The requirements choose between them: a dict
-whose keys are `request` and those of `Extra`, and whose values have a
-`matches(value)` method. A view is used if all of them match.
+Several views can share a path and a method. Their requirements choose between
+them, on anything that is known about the request, or about the object that the
+path leads to. Each view then does a single thing, without an `if` for the cases
+of the others.
+
+They are a dict. Its keys are `request`, for the request itself, and those of
+`Extra`. Its values have a `matches(value)` method. A view is used if all of them
+match. A key that is not in `Extra` doesn't match.
+
+#### On the request
 
 Here, the format that the client prefers:
 
 ```python
+from dataclasses import dataclass
 from kettu.exceptions import HTTPError
 
 
+@dataclass(frozen=True)
 class Produces:
+    mimetype: str
     error = HTTPError(406)
-
-    def __init__(self, mimetype):
-        self.mimetype = mimetype
 
     def matches(self, request):
         return request.headers.accept.negotiate([self.mimetype]) is not None
@@ -222,10 +232,98 @@ get_report("image/png", status=406)
 If no view matches, this is a 404, unless the requirement has an `error`: it
 tells what its refusal means.
 
-The views are tried by priority, then from the one with the most requirements
-to the one with the fewest. Two views that have the same requirements and the
-same priority are refused with a `ValueError`. The matchers of
-[PyHamcrest](https://pypi.org/project/PyHamcrest/) can be used as they are.
+#### On a value of `Extra`
+
+A middleware of the application runs before the view is chosen. What it puts in
+`Extra` is found once, for all the views. Here, some visitors try the next
+version of a page:
+
+```python
+@dataclass(frozen=True)
+class Is:
+    expected: object
+
+    def matches(self, value):
+        return value == self.expected
+
+
+def version(handler):
+    def middleware(request):
+        cookies = request.cookies or {}
+        request.extra["version"] = cookies.get("version")
+        return handler(request)
+    return middleware
+
+
+shop = Application(resolver=RouteResolver(), middlewares=(version,))
+
+
+@shop.resolver.router.register("/")
+def shop_index(request):
+    return Response.html("<p>The shop</p>")
+
+
+@shop.resolver.router.register("/", requirements={"version": Is("next")})
+def next_index(request):
+    return Response.html("<p>The new shop</p>")
+
+
+client = TestApp(shop)
+assert client.get("/").text == "<p>The shop</p>"
+client.set_cookie("version", "next")
+assert client.get("/").text == "<p>The new shop</p>"
+
+client = TestApp(app)
+```
+
+The view without requirements is for all the other cases.
+
+#### On the object
+
+With `TrajectResolver` and `TraversingResolver`, the view is chosen once the
+object is there. What found it can put something about it in `Extra`: a factory,
+or a consumer. The same URL then has a view for each state of the object: see
+[A view for a state of the object](#a-view-for-a-state-of-the-object).
+
+| `Extra` can be filled by... | `RouteResolver` | `TrajectResolver` | `TraversingResolver` |
+|-----------------------------|-----------------|-------------------|----------------------|
+| a middleware of the application | yes | yes | yes |
+| the factories, all along the path | | yes | |
+| the consumers, all along the path | | | yes |
+
+This is the same with `wolfsgi.asgi`. The `pipeline` of a view comes too late:
+the view is already chosen.
+
+#### Writing a requirement
+
+Any object with a `matches(value)` method is one. Some are already written:
+
+- `Wildcard`, in `autorouting.matchers`, for a text: `Wildcard("invoice-*")`;
+- the matchers of [PyHamcrest](https://pypi.org/project/PyHamcrest/), as they
+  are:
+
+```py
+from hamcrest import greater_than, has_entries
+
+requirements={"pages": greater_than(100)}
+requirements={"customer": has_entries(country="BE")}
+```
+
+#### Which view is used
+
+The views of a path are tried by priority, then from the one with the most
+requirements to the one with the fewest. When two of them can match the same
+request with as many requirements, give a `priority` to one. Otherwise, the first
+registered is used.
+
+- **Two views that have the same requirements and the same priority are refused**
+  with a `ValueError`: the second one would never be used. The requirements are
+  compared with `==`: this is why those above are dataclasses. Two matchers of
+  PyHamcrest are never equal, so this mistake is not seen with them.
+- **The path is chosen first.** If the views of `/user/me` all refuse a request,
+  those of `/user/{uid}` are not tried.
+- **They share their name**, since they share their URL: `url_for` doesn't need
+  to know which one will answer.
 
 ### The URL of a view
 
@@ -390,6 +488,38 @@ client.get("/folders/1/documents/b", status=404)
 The longest path is tried first. A factory is only used if what it accepts is
 at the beginning of the path.
 
+The factories have [requirements](#requirements) too, which choose between them
+as between the views. They receive the request, and what the middlewares and the previous
+factories put in `Extra`. Here, a client can ask for the folder as it was:
+
+```python
+class OldFolder(Folder):
+    pass
+
+
+@dataclass(frozen=True)
+class HasHeader:
+    name: str
+
+    def matches(self, request):
+        return request.headers.get(self.name) is not None
+
+
+@contexts.register(
+    Application, "/folders/{folder_id}",
+    requirements={"request": HasHeader("Accept-Datetime")})
+def get_old_folder(request, root, *, folder_id) -> OldFolder:
+    return OldFolder(folder_id, {})
+
+
+date = "Thu, 01 Jan 2026 00:00:00 GMT"
+assert client.get("/folders/1", headers={"Accept-Datetime": date}).json == []
+```
+
+When all the factories of a path refuse the request, a shorter path is tried,
+then the views. If nothing answers, this is a 404: the `error` of a requirement
+is only for the views. A factory that means something else raises a `HTTPError`.
+
 ### A factory for several classes
 
 As for the views, a class has the factories of its parents. A factory that is
@@ -468,6 +598,77 @@ client = TestApp(library)
 assert client.get("/class").json == "Application"
 assert client.get("/folders/1/class").json == "Folder"
 ```
+
+### A view for a state of the object
+
+The class of the context is not always enough: a draft is edited, and a paid
+invoice is only read. A factory knows the object. It puts what matters in
+[`Extra`](#params-and-extra), and the [requirements](#requirements) of the views
+do the rest:
+
+```python
+@dataclass
+class Invoice:
+    status: str
+
+
+@dataclass(frozen=True)
+class Status:
+    expected: str
+    error = HTTPError(409, "The status of this invoice doesn't allow it.")
+
+    def matches(self, status):
+        return status == self.expected
+
+
+INVOICES = {"1": Invoice("draft"), "2": Invoice("paid")}
+
+billing = Application(resolver=TrajectResolver())
+invoice_views = billing.resolver.views
+
+
+@billing.resolver.contexts.register(Application, "/invoices/{invoice_id}")
+def get_invoice(request, root, *, invoice_id) -> Invoice | None:
+    invoice = INVOICES.get(invoice_id)
+    if invoice is not None:
+        request.extra["status"] = invoice.status
+    return invoice
+
+
+@invoice_views.register(
+    Invoice, "/", name="view", requirements={"status": Status("draft")})
+def view_draft(request, *, context):
+    return Response.html("<p>To be completed</p>")
+
+
+@invoice_views.register(
+    Invoice, "/", name="view", requirements={"status": Status("paid")})
+def view_paid(request, *, context):
+    return Response.html("<p>Paid, thank you</p>")
+
+
+@invoice_views.register(
+    Invoice, "/", methods=["DELETE"], requirements={"status": Status("draft")})
+def delete_draft(request, *, context):
+    return Response(204)
+
+
+client = TestApp(billing)
+assert client.get("/invoices/1").text == "<p>To be completed</p>"
+assert client.get("/invoices/2").text == "<p>Paid, thank you</p>"
+client.delete("/invoices/1", status=204)
+client.delete("/invoices/2", status=409)
+```
+
+- Neither view checks the status, and the 409 is written once.
+- A new status is a new view, in any module: the others don't change.
+- If the views of a class all refuse the request, those of its parents are tried.
+  A view of a base class can thus be the one for all the other cases.
+
+The [traject example](../../examples/wsgi/traject/views.py) chooses the page of a
+document from its type, which is a column in the database.
+
+With `TraversingResolver`, a consumer does the same: it receives the request too.
 
 ### The URLs
 
