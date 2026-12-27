@@ -12,7 +12,7 @@ from wolfsgi.core.application import BaseApplication
 from wolfsgi.core.utils import normalize
 from signature_registries import TypedValue
 from . import Located, URIResolver, located_path
-from .routing import routing_error
+from .routing import MatchedRoute, routing_error
 from .typed_router import TypedRouter
 
 
@@ -105,6 +105,24 @@ class ContextRegistry(TypedRouter):
         self._add_steps(root, [
             (path, cls) for cls in announced_classes(sig.return_annotation)])
 
+    def find_step(
+            self, root: t.Any, path: str, method: str
+    ) -> tuple[MatchedRoute, str, str] | None:
+        """The factory for the longest beginning of a path, not called yet.
+
+        With it, the part of the path that it accepts, and what remains.
+        """
+        matchers = tuple(self.lookup(root.__class__))
+        if not matchers:
+            # Often the last object: only its views are left to try.
+            return None
+        for stub, branch in paths(path):
+            for matcher in matchers:
+                found = matcher.get(stub, method)
+                if found:
+                    return found, stub, branch
+        return None
+
     def resolve(
         self,
         root: t.Any,
@@ -113,20 +131,14 @@ class ContextRegistry(TypedRouter):
         request: RequestProtocol,
         partial: bool = None,
     ) -> t.Tuple[t.Any, str]:
-        matchers = tuple(self.lookup(root.__class__))
-        for stub, branch in paths(path):
-            for matcher in matchers:
-                found = matcher.get(stub, method)
-                if found:
-                    obj = found.component(request, root, **found.params)
-                    if obj is None:
-                        raise ContextNotFound(stub)
-                    located = Located(obj, parent=root, path=stub)
-                    if not branch:
-                        return located, ""
-                    return self.resolve(
-                        located, branch, method, request, partial=partial
-                    )
+        while step := self.find_step(root, path, method):
+            found, stub, path = step
+            obj = found.component(request, root, **found.params)
+            if obj is None:
+                raise ContextNotFound(stub)
+            root = Located(obj, parent=root, path=stub)
+            if not path:
+                return root, ""
         if partial:
             return root, path
         raise ContextNotFound(path)

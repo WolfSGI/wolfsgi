@@ -92,6 +92,8 @@ too.
   registered for a parent of a class, as the requests do. If one of them is a
   shorter way to the target than those used until now, the URL changes. It also
   accepts the factories that announce a union, or a parent of the target.
+- `ContextRegistry.find_step` finds the next factory of a path without calling
+  it. `wolfsgi.asgi.traject` uses it, to await the factories.
 - The factories of `ContextRegistry` can have their annotations as text, with
   `from __future__ import annotations`: no URL was found through them. A name
   that is only imported under `TYPE_CHECKING` is now a `NameError`, when the
