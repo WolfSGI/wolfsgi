@@ -17,7 +17,7 @@ dependencies = [
   "beartype",
   "chameleon_rs",
   "html_resources >= 0.1",
-  "http_session >= 0.5",
+  "http_session >= 0.8",
   "kettu >= 0.6",
   "signature_registries >= 0.2",
   "structlog",

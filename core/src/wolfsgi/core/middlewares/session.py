@@ -1,5 +1,4 @@
 import structlog
-import itsdangerous
 from dataclasses import dataclass, field
 from http_session.cookie import SameSite, HashAlgorithm, SignedCookieManager
 from http_session import Store, Session
@@ -66,16 +65,10 @@ class BaseHTTPSession:
             cookie_name=self.cookie_name,
         )
 
-    def get_known_id(self, request: RequestProtocol) -> str | None:
-        """The session id of the cookie, if there is one and it is valid."""
-        signed = request.cookies and request.cookies.get(self.cookie_name)
-        if not signed:
-            return None
-        try:
-            return str(self.manager.verify_id(signed), "utf-8")
-        except itsdangerous.exc.BadSignature:
-            # Expired, malformed, or signed with another secret.
-            return None
+    def get_signed_id(self, request: RequestProtocol) -> str | None:
+        """The value of the cookie, not verified yet."""
+        return (
+            request.cookies.get(self.cookie_name) if request.cookies else None)
 
     def set_cookie(self, request, response, session: Session) -> None:
         response.cookies[self.cookie_name] = self.manager.cookie(

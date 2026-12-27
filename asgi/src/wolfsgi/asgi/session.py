@@ -1,4 +1,5 @@
 import asyncio
+from functools import partial
 from http_session import Session, SessionData, Store
 from http_session.aio import AsyncSession, AsyncStore, ThreadedStore
 from wolfsgi.core.middlewares.session import BaseHTTPSession
@@ -43,30 +44,23 @@ class HTTPSession(BaseHTTPSession):
     def __post_init__(self):
         super().__post_init__()
         if isinstance(self.store, AsyncStore):
-            self.awaited, self.blocking = self.store, None
+            self.awaited, self.factory = self.store, RequestSession
         else:
-            self.awaited, self.blocking = ThreadedStore(self.store), self.store
-
-    def load(self, request) -> RequestSession:
-        sid = self.get_known_id(request)
-        return RequestSession(
-            sid or self.manager.generate_id(), self.awaited, new=sid is None,
-            blocking=self.blocking)
-
-    async def save(self, request, response, session: RequestSession) -> None:
-        if session.new and self.save_new_empty:
-            session.save()
-
-        if session.modified or (session.accessed and not session.new):
-            await session.persist()
-            self.set_cookie(request, response, session)
+            self.awaited = ThreadedStore(self.store)
+            self.factory = partial(RequestSession, blocking=self.store)
 
     def __call__(self, handler):
         async def http_session_middleware(request, *args, **kwargs):
-            session = self.load(request)
+            session = self.manager.make_session(
+                self.get_signed_id(request), self.factory, self.awaited)
             request.services.register_local_value(Session, session)
             response = await handler(request, *args, **kwargs)
-            await self.save(request, response, session)
+
+            if session.new and self.save_new_empty:
+                session.save()
+            if await session.persist():
+                # Not if it is unused, or new and empty.
+                self.set_cookie(request, response, session)
             return response
 
         return http_session_middleware

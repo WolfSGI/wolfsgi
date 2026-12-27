@@ -11,32 +11,17 @@ class HTTPSession(BaseHTTPSession):
         def http_session_middleware(
                 request: RequestProtocol, *args, **kwargs
         ) -> ResponseProtocol:
-            sid = self.get_known_id(request)
-            new = sid is None
-            if new:
-                sid = self.manager.generate_id()
-
-            session: Session = self.manager.session_factory(
-                sid, self.manager.store, new=new
-            )
+            session = self.manager.make_session(
+                self.get_signed_id(request),
+                self.manager.session_factory, self.store)
             request.services.register_local_value(Session, session)
             response = handler(request, *args, **kwargs)
 
             if session.new and self.save_new_empty:
                 session.save()
-
-            if session.modified:
-                # If it was renewed, the previous one is deleted too.
-                session.persist()
-            elif session.accessed and not session.new:
-                # Nothing to save: only its lifetime is extended, like that of
-                # the cookie.
-                self.store.touch(session.sid)
-            else:
-                # Unused, or new and empty: the cookie is not extended either.
-                return response
-
-            self.set_cookie(request, response, session)
+            if session.persist():
+                # Not if it is unused, or new and empty.
+                self.set_cookie(request, response, session)
             return response
 
         return http_session_middleware
