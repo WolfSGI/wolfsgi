@@ -7,21 +7,25 @@ from wolfsgi.wsgi import Application, Response
 from wolfsgi.core.services.post import Mailman, PostOffice
 
 
-def create_message(subject, text="Nothing."):
+def create_message(origin, targets, subject, text, html=None, files=None):
     message = EmailMessage()
     message["Subject"] = subject
-    message.set_content(text)
     return message
 
 
 def test_mailman():
     """What `post` receives is for the function that creates the messages."""
-    mailman = Mailman(create_message)
+    factory = Mock()
+    mailman = Mailman(factory)
     assert len(mailman) == 0
-    mailman.post("My subject", text="This is some test")
-    message, = mailman
-    assert message["Subject"] == "My subject"
-    assert message.get_content() == "This is some test\n"
+    files = {"a.txt": "/a.txt"}
+    mailman.post(
+        "me@test.com", ["you@test.com"], "My subject", "A text.",
+        html="<p>A text.</p>", files=files)
+    factory.assert_called_once_with(
+        "me@test.com", ["you@test.com"], "My subject", "A text.",
+        html="<p>A text.</p>", files=files)
+    assert list(mailman) == [factory.return_value]
 
 
 @pytest.mark.parametrize("error, status, sent", [
@@ -31,7 +35,8 @@ def test_mailman():
 ])
 def test_post_office(tmp_path, error, status, sent):
     def view(request):
-        request.get(Mailman).post("My subject")
+        request.get(Mailman).post(
+            "me@test.com", ["you@test.com"], "My subject", "A text.")
         if error is not None:
             raise error
         return Response(200)
@@ -50,7 +55,8 @@ def test_post_office(tmp_path, error, status, sent):
 def test_post_office_failure(tmp_path):
     """The client is told when the messages could not be sent."""
     def view(request):
-        request.get(Mailman).post("My subject")
+        request.get(Mailman).post(
+            "me@test.com", ["you@test.com"], "My subject", "A text.")
         return Response(200)
 
     app = Application(resolver=Mock(resolve=view))

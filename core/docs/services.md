@@ -404,7 +404,8 @@ program sends the mails, such as
 [postrider](https://pypi.org/project/postrider/).
 
 `create_message` makes the messages. `wolfsgi.core` has none: postrider has one,
-used here, or write yours.
+used here, or write yours, with the same arguments. `MessageFactory`, in the same
+module as `PostOffice`, is its type.
 
 ```python
 from pathlib import Path
@@ -433,11 +434,35 @@ client.post("/contact", status=303)
 assert len(list(Path("mails/new").iterdir())) == 1
 ```
 
-- `Mailman.post(...)` gives its arguments to `create_message`, and keeps the
-  message that it returns, an `email.message.Message`. With that of postrider,
-  they are `origin, targets, subject, text, html=None, files=None`. `files` is a
-  dict: a name, then a path or a binary file. The files are read immediately.
+- `Mailman.post(origin, targets, subject, text, html=None, files=None)` gives
+  its arguments to `create_message`, and keeps the `email.message.Message` that
+  it returns. `files` is a dict: a name, then a path or a binary file. The
+  function of postrider reads the files immediately.
 - `Mailman.append(message)` posts a message that is already made.
+
+For other headers, create the message with `Mailman.create_message`, the function
+given to `PostOffice`, and complete it before it is posted:
+
+```python
+@route("/question", methods=["POST"])
+def question(request):
+    mailman = request.get(Mailman)
+    message = mailman.create_message(
+        "shop@example.com",
+        ["support@example.com"],
+        "A question",
+        "Do you sell tea?",
+    )
+    message["Reply-To"] = "ana@example.com"
+    mailman.append(message)
+    return Response.redirect(request.application_uri)
+
+
+client.post("/question", status=303)
+assert any(
+    "Reply-To: ana@example.com" in path.read_text()
+    for path in Path("mails/new").iterdir())
+```
 
 ### Translations: `TranslationService`
 
