@@ -19,7 +19,8 @@ The name is that of a command: `python example.py --help` lists them.
 On a WSGI server
 ################
 
-They are in `wsgi/`: sites with pages, with views that are plain functions.
+They are in `wsgi/`: most of them are sites with pages. Their views are plain
+functions.
 
 ============== ================== =============================================
 Command        Folder             What it shows
@@ -40,6 +41,8 @@ Command        Folder             What it shows
                                   `wsgi/jobs/README.rst`
 `websockets`   `wsgi/ws`          a WebSocket server in a thread, beside the
                                   application
+`wsgi_openapi` `wsgi/openapi`     the API of `asgi/openapi`, with `def` views:
+                                  compare their `app.py`
 `all`                             most of them together, each under its own path
 ============== ================== =============================================
 
@@ -62,7 +65,22 @@ Command        Folder             What it shows
 `openapi`      `asgi/openapi`     an API that validates what it receives and
                                   describes itself, with `wolfsgi.openapi`: see
                                   http://localhost:8000/docs
+`asgi_traject` `asgi/traject`     `TrajectResolver`: folders and documents, found
+                                  by `async def` factories in a SQL database.
+                                  It starts empty: see below
 ============== ================== =============================================
+
+`traject` and `openapi` exist on both servers: `traject` and `wsgi_openapi` are
+for WSGI, `asgi_traject` and `openapi` for ASGI.
+
+To try `asgi_traject`, add a folder, then a document in it, at the URL that is
+answered:
+
+.. code-block:: bash
+
+  curl http://localhost:8000/folders --json '{"name": "Films"}'
+  curl <url>/documents --json '{"title": "Zorro", "text": "A fox"}'
+  curl <url>
 
 
 Tests

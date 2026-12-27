@@ -134,6 +134,9 @@ async def view_folder(request, *, context):
   Given the `ViewRegistry` of `wolfsgi.asgi.traject`, its views follow the rule:
   `TraversingResolver(views=ViewRegistry())`.
 
+The [traject example](../examples/asgi/traject/app.py) has folders and documents,
+in a SQL database.
+
 ## Which services in which view
 
 All those of `wolfsgi.core` can be used in both kinds of views. In an `async def`

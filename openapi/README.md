@@ -345,4 +345,5 @@ the same fields written in the view):
 ## An example
 
 [The `openapi` example](../examples/asgi/openapi/app.py) is a complete API: async
-views, a SQL database, tokens.
+views, a SQL database, tokens. [The same one](../examples/wsgi/openapi/app.py)
+exists for a WSGI server.

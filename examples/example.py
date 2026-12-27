@@ -84,6 +84,18 @@ def openapi_app():
     return create_app()
 
 
+# `openapi` and `traject` exist on both servers. The one added last has the name
+# of its server first.
+def wsgi_openapi_app():
+    from wsgi.openapi.app import create_app
+    return start(create_app())
+
+
+def asgi_traject_app():
+    from asgi.traject.app import app
+    return app
+
+
 def all_apps():
     from wolfsgi.wsgi import Mapping
 
@@ -145,6 +157,16 @@ def api(host: str="0.0.0.0", port: int=8000):
 @cli
 def openapi(host: str="0.0.0.0", port: int=8000):
     serve(openapi_app, host, port, interface="asgi")
+
+
+@cli
+def wsgi_openapi(host: str="0.0.0.0", port: int=8000):
+    serve(wsgi_openapi_app, host, port)
+
+
+@cli
+def asgi_traject(host: str="0.0.0.0", port: int=8000):
+    serve(asgi_traject_app, host, port, interface="asgi")
 
 
 @cli
