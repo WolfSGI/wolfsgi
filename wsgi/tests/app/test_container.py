@@ -264,6 +264,41 @@ def test_reverse_order_within_a_phase(registry, register, closed):
     assert closed == [(Second, None), (Third, None), (First, None)]
 
 
+@pytest.mark.parametrize("in_generator", (
+    pytest.param(True, marks=pytest.mark.xfail(
+        reason="needs https://github.com/hynek/svcs/pull/203")),
+    False))
+@pytest.mark.parametrize("requested", (
+    (First,), (First, Second, Third), (Third, Second, First)))
+def test_closed_before_those_it_asked_for(registry, in_generator, requested):
+    """First asks for Second, which asks for Third."""
+    opened = []
+
+    def register(service, *needed):
+        @contextmanager
+        def manage():
+            if in_generator:
+                container.get(*needed)
+            opened.append(service)
+            yield service()
+            assert opened.pop() is service
+
+        def factory():
+            container.get(*needed)
+            return manage()
+
+        registry.register_factory(
+            service, manage if in_generator else factory)
+
+    register(First, Second)
+    register(Second, Third)
+    register(Third)
+    with RequestContainer(registry) as container:
+        container.get(*requested)
+        assert opened == [Third, Second, First]
+    assert opened == []
+
+
 @pytest.mark.parametrize("order", list(permutations((First, Second, Third))))
 def test_later_phases_are_told_about_an_error(
         registry, register, closed, order):

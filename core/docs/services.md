@@ -121,7 +121,10 @@ factory declares its phase, with `@closing`:
 | `Phase.RELEASE`      | what protects or serves the other phases     | a lock, a temporary folder |
 
 Within a phase, the last one that was created is closed first: a service can
-use those it asked for when it was created.
+use those it asked for when it was created. Until
+[a correction of svcs](https://github.com/hynek/svcs/pull/203) is released, there
+is an exception: a generator that asks for them itself is closed after them. Ask
+for them in a function that returns the context manager instead.
 
 ```python
 from kettu.exceptions import HTTPError

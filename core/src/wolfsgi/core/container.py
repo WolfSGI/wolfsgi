@@ -78,7 +78,9 @@ The phase is declared on the function that makes the service::
         ...
 
 Within a phase, they are closed in the reverse order of their creation: a
-service can use those it requested when it was created.
+service can use those it requested when it was created. Until a correction of
+svcs is released, this is not true of a generator that requests them itself: see
+https://github.com/hynek/svcs/pull/203.
 
 When a service fails, those that remain are told, as if the view had failed. A
 SQL commit that fails thus prevents the mails from being sent.
