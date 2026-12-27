@@ -1,7 +1,7 @@
 """Send the responses of wolf, as they are, to an ASGI server.
 
 A view returns the same `Response` as with WSGI. Its body can also be an async
-generator: this is how the server-sent events are made.
+generator: this is how the server-sent events of `wolfsgi.asgi.events` are made.
 """
 import asyncio
 from collections.abc import AsyncIterator, Iterator
@@ -10,6 +10,7 @@ from pathlib import Path
 from kettu.constants import EMPTY_STATUSES
 from wolfsgi.core.response import (
     BaseFileResponse, BaseResponse, read_part)
+from wolfsgi.asgi.events import EventStream
 from wolfsgi.asgi.request import Request
 from wolfsgi.asgi.threads import in_thread, is_async
 from wolfsgi.asgi.types import Receive, Send
@@ -64,30 +65,44 @@ async def left(receive: Receive) -> None:
 
 
 async def send_blocks(
-        blocks: AsyncIterator[bytes], receive: Receive, send: Send) -> None:
+        blocks: AsyncIterator[bytes], receive: Receive, send: Send,
+        keep_alive: float | None = None) -> None:
     """Send a stream, and stop it when the client leaves.
 
     The generator is cancelled where it waits: its `finally` and its services
     are closed at once, not at the next event.
     """
+    sending = asyncio.Lock()
+
+    async def send_block(block):
+        async with sending:
+            await send({
+                "type": "http.response.body",
+                "body": block, "more_body": True})
+
     async def write():
         try:
             async for block in blocks:
-                await send({
-                    "type": "http.response.body",
-                    "body": block, "more_body": True})
+                await send_block(block)
         finally:
             await blocks.aclose()
 
+    async def ping():
+        """Beside the generator, that can wait as long as it wants."""
+        while True:
+            await asyncio.sleep(keep_alive)
+            await send_block(b":\n\n")
+
     writing = asyncio.create_task(write())
-    leaving = asyncio.create_task(left(receive))
+    tasks = [writing, asyncio.create_task(left(receive))]
+    if keep_alive is not None:
+        tasks.append(asyncio.create_task(ping()))
     try:
-        await asyncio.wait(
-            (writing, leaving), return_when=asyncio.FIRST_COMPLETED)
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     finally:
-        leaving.cancel()
-        writing.cancel()  # Does nothing if everything was sent.
-        await asyncio.wait((writing, leaving))
+        for task in tasks:
+            task.cancel()  # Does nothing if everything was sent.
+        await asyncio.wait(tasks)
     if not writing.cancelled():
         writing.result()  # Its error, if any.
 
@@ -140,7 +155,10 @@ async def send_response(
         if method == "HEAD" or is_empty:
             content = b""
         elif blocks is not None:
-            await send_blocks(blocks, receive, send)
+            await send_blocks(
+                blocks, receive, send,
+                response.keep_alive if isinstance(response, EventStream)
+                else None)
             content = b""
         await send({"type": "http.response.body", "body": content})
     finally:

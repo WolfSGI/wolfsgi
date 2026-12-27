@@ -70,7 +70,7 @@ SQL sessions, sync and async, are those of
   first. With `request.get`, a sync store blocks the loop, and an async one is
   an error.
 - **A stream is stopped when the client leaves**, where it waits. Its services
-  are told about it.
+  are told about it. [The server-sent events](#server-sent-events) are one.
 - **A part of a file can be asked for**, with the `Range` header. The rules are
   [those of `wolfsgi.wsgi`](../wsgi/docs/response.md#sending-a-file): a
   `FileWrapperResponse` of a `Path` answers with a 206 or a 416, unless it has
@@ -199,6 +199,55 @@ them. Without the first one, the form of another site can send some JSON as
 `text/plain`, and the browser adds the cookies. `request.body` can only be read
 once: the `Data` is not available afterwards.
 
+## Server-sent events
+
+A page follows some events with the `EventSource` of the browser, over HTTP and
+in one direction. A generator makes them:
+
+```python
+import asyncio
+from wolfsgi.asgi import Application, Response
+from wolfsgi.asgi.events import EventStream, sse
+
+app = Application()
+
+
+@app.resolver.router.register("/countdown")
+async def countdown(request):
+    last = int(request.headers.get("Last-Event-ID", 4))
+    if last == 1:
+        return Response(204)                   # It is over: don't come back.
+
+    async def numbers():
+        for number in range(last - 1, 0, -1):
+            yield sse({"left": number}, event="number", id=number)
+            await asyncio.sleep(1)
+
+    return EventStream(numbers())
+```
+
+- **`sse(data)` writes an event.** A dict or a list is sent in JSON, some text or
+  some bytes as they are. `event` is the name that the page listens to,
+  `message` if it is not given. An `event` or an `id` on several lines is a
+  `ValueError`.
+- **`EventStream` is a `Response`**: `@responds` leaves it untouched. Its headers
+  keep the events out of the caches, and out of the buffers of nginx.
+- **A comment is sent every 15 seconds**, that the browser ignores: a proxy
+  closes a connection that stays silent, nginx after 60 seconds.
+  `EventStream(events, keep_alive=5)` changes it.
+- **The browser comes back when the stream ends**, whatever the reason, after
+  `retry` milliseconds if an event told it. It sends the `id` of the last event
+  in `Last-Event-ID`: start again from there. Only another status than 200
+  stops it, such as a 204.
+- **The services of the request are closed before the first event.** A stream
+  opens its own, with `async with request.bind(app.services):` in the generator.
+  They are closed when the client leaves.
+- **An open stream delays the stop of the server**: see
+  [In production](#in-production).
+
+With `wolfsgi.openapi`, the view is described by
+`@openapi(responses={200: {"content": {"text/event-stream": {}}}})`.
+
 ## The errors
 
 They are described in JSON, as the RFC 9457 defines it, with the
@@ -324,6 +373,9 @@ granian --interface asgi --access-log example:app
   pools: the database has to accept them all.
 - `--access-log` writes a line for each request, the 404 included. It is off by
   default.
+- `--workers-kill-timeout 10` is needed with streams that don't end: without it,
+  granian waits for them when it stops, as long as a client stays. The process
+  is then killed: the `finally` of these streams are not run.
 
 ## Testing
 
@@ -369,7 +421,8 @@ async def test_chat(client):
 - A start that fails is a `RuntimeError`. An error in a view is a 500, as with a
   server.
 - A refused WebSocket is a `WebSocketDisconnect`, without its status.
-- Without WebSockets, the `ASGITransport` of `httpx` is enough.
+- Without WebSockets, the `ASGITransport` of `httpx` is enough. It waits for the
+  end of a response: a stream that doesn't end needs a real server.
 
 ## What is left out
 

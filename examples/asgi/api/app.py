@@ -18,6 +18,7 @@ from wolfsgi.asgi import (
     Application, Request, Response, WebSocketResponse, in_thread)
 from wolfsgi.asgi.auth import SessionAuthenticator
 from wolfsgi.asgi.decorators import ondemand, responds
+from wolfsgi.asgi.events import EventStream, sse
 from wolfsgi.core import formats
 from wolfsgi.asgi.middlewares import CORS, HTTPSession, NoAnonymous
 from wolfsgi.sql.asyncio import AsyncSession, AsyncSQLDatabase
@@ -175,11 +176,10 @@ async def upload(data: Data):
 async def clock(request):
     async def ticks():
         while True:
-            yield f"data: {time.strftime('%H:%M:%S')}\n\n".encode()
+            yield sse(time.strftime("%H:%M:%S"))
             await asyncio.sleep(1)
 
-    return Response(
-        200, ticks(), headers={"Content-Type": "text/event-stream"})
+    return EventStream(ticks())
 
 
 @router.register("/chat")
