@@ -10,7 +10,7 @@ from ZODB import DB, Connection
 from transaction import Transaction, TransactionManager
 
 
-logger = structlog.get_logger("examples.zodb_async")
+logger = structlog.get_logger("examples.zodb_lazy")
 
 
 @dataclass(kw_only=True)

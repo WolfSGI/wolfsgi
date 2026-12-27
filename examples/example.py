@@ -44,8 +44,8 @@ def zodb_app():
     return start(app)
 
 
-def zodb_async_app():
-    from wsgi.zodb_async.app import app
+def zodb_lazy_app():
+    from wsgi.zodb_lazy.app import app
     return start(app)
 
 
@@ -113,8 +113,8 @@ def zodb(host: str="0.0.0.0", port: int=8000):
 
 
 @cli
-def zodb_async(host: str="0.0.0.0", port: int=8000):
-    serve(zodb_async_app, host, port)
+def zodb_lazy(host: str="0.0.0.0", port: int=8000):
+    serve(zodb_lazy_app, host, port)
 
 
 @cli

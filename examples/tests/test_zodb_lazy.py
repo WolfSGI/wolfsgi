@@ -1,11 +1,11 @@
 from structlog.testing import capture_logs
 
 
-EXAMPLE = ("zodb_async", "wsgi/zodb_async")
+EXAMPLE = ("zodb_lazy", "wsgi/zodb_lazy")
 
 
 def test_connection_is_opened_after_the_long_task(client, monkeypatch):
-    from wsgi.zodb_async import app
+    from wsgi.zodb_lazy import app
 
     durations = []
 

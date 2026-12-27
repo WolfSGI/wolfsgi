@@ -31,9 +31,8 @@ Command        Folder             What it shows
                                   permissions
 `zodb`         `wsgi/zodb`        `TraversingResolver`: a tree of objects in a
                                   ZODB, with a transaction for each request
-`zodb_async`   `wsgi/zodb_async`  the ZODB connection, opened when a view asks
-                                  for it: not during the slow work done before.
-                                  Its view is synchronous, despite its name
+`zodb_lazy`    `wsgi/zodb_lazy`   the ZODB connection, opened when a view asks
+                                  for it: not during the slow work done before
 `graphql`      `wsgi/gql`         GraphQL with strawberry: see `/authors` and
                                   `/documents`
 `upload`       `wsgi/fileupload`  files sent in parts, stored, then downloaded
