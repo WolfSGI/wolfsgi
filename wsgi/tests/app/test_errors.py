@@ -3,6 +3,8 @@ from contextlib import contextmanager
 from http_session import Session
 from kettu.cors import CORSPolicy
 from kettu.exceptions import ContentTooLarge, HTTPError, ParsingException
+from prejudice import (
+    ConstraintError, ConstraintsErrors, HTTPConstraintError, constrained)
 from structlog.testing import capture_logs
 from webtest import TestApp
 from wolfsgi.wsgi.application import FAILED_REQUEST
@@ -55,7 +57,11 @@ def answer(status):
     (HTTPError(409, "It is taken."), 409, "It is taken."),
     (ParsingException("Malformed."), 400, "Malformed."),
     (ContentTooLarge("Too large."), 413, "Too large."),
+    (HTTPConstraintError("Not yours.", status=403), 403, "Not yours."),
     (RuntimeError("secret"), 500, PLAIN_500),
+    # They have no status.
+    (ConstraintError("secret"), 500, PLAIN_500),
+    (ConstraintsErrors(HTTPConstraintError("secret")), 500, PLAIN_500),
 ))
 def test_default(error, status, body):
     app, _ = failing(error)
@@ -187,6 +193,13 @@ def test_handler_of_http_error():
     (ContentTooLarge(), (ParsingException, 413), 413),
     (ContentTooLarge(), (ParsingException, 413, ContentTooLarge),
      ContentTooLarge),
+    (HTTPConstraintError("", 401), (401,), 401),
+    (HTTPConstraintError("", 401), (400, 500), None),
+    (HTTPConstraintError("", 401), (HTTPConstraintError, 401), 401),
+    (HTTPConstraintError("", 401), (ConstraintError, 401), 401),
+    (HTTPConstraintError("", 401), (ConstraintError, HTTPError),
+     ConstraintError),
+    (ConstraintError(""), (HTTPConstraintError, 400), None),
     # The parents, even if wolf has an answer for the error.
     (ContentTooLarge(), (ParsingException, 400), ParsingException),
     (ParsingException(), (ValueError,), ValueError),
@@ -204,11 +217,37 @@ def test_find(error, registered, expected):
 
 
 @pytest.mark.parametrize("error, status", (
-    (HTTPError(400), 422), (ParsingException(), 422), (HTTPError(404), 404)))
+    (HTTPError(400), 422), (ParsingException(), 422), (HTTPError(404), 404),
+    (HTTPConstraintError(""), 422), (HTTPConstraintError("", 404), 404)))
 def test_handler_of_a_status(error, status):
     app, announced = failing(error)
     app.errors.register(400)(answer(422))
     assert get(app).status_int == status
+    assert announced == []
+
+
+@pytest.mark.parametrize("in_pipeline", (False, True))
+def test_constrained_view(in_pipeline):
+    app, announced = failing(None)
+
+    def is_known(request, **kwargs):
+        if "name" not in request.query:
+            raise HTTPConstraintError("Who are you?", status=401)
+
+    def view(request):
+        return Response.html("Hello.")
+
+    constraint = constrained(is_known)
+    if in_pipeline:
+        app.resolver.router.register("/hello", pipeline=(constraint,))(view)
+    else:
+        app.resolver.router.register("/hello")(constraint(view))
+
+    assert get(app, "/hello?name=Ana").text == "Hello."
+    response = get(app, "/hello")
+    assert (response.status_int, response.text) == (401, "Who are you?")
+    app.errors.register(401)(answer(418))
+    assert get(app, "/hello").status_int == 418
     assert announced == []
 
 
@@ -292,6 +331,7 @@ class ApiRequest(Request):
     (HTTPError(409), 409),
     (ParsingException("Malformed."), 400),
     (ContentTooLarge("Too large."), 413),
+    (HTTPConstraintError("Not yours.", status=403), 403),
     (RuntimeError("secret"), 500),
 ))
 def test_response_of_the_application(error, status):

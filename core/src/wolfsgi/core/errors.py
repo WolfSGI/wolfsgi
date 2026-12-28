@@ -18,6 +18,7 @@ services that fail while closing, such as a refused SQL commit.
 from collections.abc import Callable
 from kettu.exceptions import ContentTooLarge, HTTPError, ParsingException
 from kettu.types import HTTPCode
+from prejudice.errors import HTTPConstraintError
 from signature_registries import TypedValue
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.abc.response import ResponseProtocol
@@ -34,12 +35,15 @@ ERROR_HEADERS = "wolfsgi.error_headers"
 # The status of the expected errors that don't have their own.
 STATUSES = {ParsingException: 400, ContentTooLarge: 413}
 
+# Those that have one, in `status`.
+WITH_STATUS = (HTTPError, HTTPConstraintError)
+
 
 class ErrorHandlers(TypedValue[Exception, Handler]):
     """Some handlers, by type of error or by status.
 
-    A status is for all the errors that lead to it: 400 has the `HTTPError` of
-    this status, and the `ParsingException`.
+    A status is for all the errors that lead to it: 400 has the `HTTPError` and
+    the `HTTPConstraintError` of this status, and the `ParsingException`.
 
     `common | mine` has the handlers of both: `mine` comes first.
     """
@@ -53,15 +57,15 @@ class ErrorHandlers(TypedValue[Exception, Handler]):
     def find(self, error: Exception) -> Handler | None:
         """The handler of the closest type, from the error to its parents.
 
-        The status comes just before `HTTPError`, which has them all, and just
-        after the other types that lead to it. An error that only `Exception`
-        has is not found: see `unexpected`.
+        The status comes just before `HTTPError` and `HTTPConstraintError`,
+        which have them all, and just after the other types that lead to it.
+        An error that only `Exception` has is not found: see `unexpected`.
         """
         status = None
         for error_type in type(error).__mro__:
             if error_type is Exception:
                 break
-            if error_type is HTTPError and error.status in self:
+            if error_type in WITH_STATUS and error.status in self:
                 return self[error.status]
             if error_type in self:
                 return self[error_type]
@@ -86,6 +90,15 @@ DEFAULTS = ErrorHandlers()
 def http_error(
         request: RequestProtocol, error: HTTPError) -> ResponseProtocol:
     return request.response_cls.from_httperror(error)
+
+
+@DEFAULTS.register(HTTPConstraintError)
+def refused(
+        request: RequestProtocol,
+        error: HTTPConstraintError
+) -> ResponseProtocol:
+    # A `ConstraintError` without a status is not about HTTP: it has no answer.
+    return request.response_cls.error(error.status, error.message)
 
 
 @DEFAULTS.register(ParsingException)

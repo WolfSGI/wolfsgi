@@ -299,6 +299,30 @@ async def not_found(request, error):
 - **Don't register the `ValidationError` of pydantic without care**: it is also
   raised when the application itself is wrong, which is not a 422.
 
+[The constraints of prejudice](../wsgi/docs/nodes.md#the-constraints-of-a-view)
+are given in the `pipeline`:
+
+```python
+from prejudice import HTTPConstraintError, constrained
+
+
+def has_api_key(request, **kwargs):
+    if request.headers.get("X-Api-Key") != "secret":
+        raise HTTPConstraintError("The API key is not valid.", status=403)
+
+
+@app.resolver.router.register("/orders", pipeline=(constrained(has_api_key),))
+async def orders(request):
+    return Response.json([])
+```
+
+- **Not as a decorator of an `async def` view**: `constrained` hides that it is
+  async, nothing awaits it, and each accepted request fails. A `def` view can
+  have it.
+- In the `pipeline`, a constraint runs in the loop, even for a `def` view: it must
+  not block. As a decorator of a `def` view, it runs in its thread.
+- A constraint can't be `async def`: prejudice refuses it with a `TypeError`.
+
 ## Mounting other applications
 
 The sinks answer first, as with WSGI: without the request, the middlewares nor the

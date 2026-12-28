@@ -5,6 +5,7 @@ import threading
 from contextlib import asynccontextmanager
 from kettu.cors import CORSPolicy
 from kettu.exceptions import HTTPError, ParsingException
+from prejudice import ConstraintError, HTTPConstraintError, constrained
 from wolfsgi.core.container import Phase, closing
 from wolfsgi.core import response as wolf_response
 from wolfsgi.core.errors import ErrorHandlers
@@ -51,6 +52,8 @@ def failing(error, **options):
      {"status": 400, "title": "Bad Request", "detail": "\ufffd"}),
     (ParsingException("Malformed."),
      {"status": 400, "title": "Bad Request", "detail": "Malformed."}),
+    (HTTPConstraintError("Not yours.", status=403),
+     {"status": 403, "title": "Forbidden", "detail": "Not yours."}),
 ))
 def test_default(error, expected):
     app, announced = failing(error)
@@ -61,8 +64,9 @@ def test_default(error, expected):
     assert announced == []
 
 
-def test_unexpected():
-    error = RuntimeError("secret")
+@pytest.mark.parametrize("error", (
+    RuntimeError("secret"), ConstraintError("secret")))
+def test_unexpected(error):
     app, announced = failing(error)
     response = get(app)
     assert response.status_code == 500 and "secret" not in response.text
@@ -145,6 +149,32 @@ def test_handler_of_a_status():
     app.errors.register(404)(answer(410))
     assert get(app).status_code == 418
     assert get(app, "/unknown").status_code == 410
+    assert announced == []
+
+
+@pytest.mark.parametrize("is_async", (False, True))
+def test_constrained_view(is_async):
+    """In the `pipeline`: as a decorator, `constrained` hides an async view."""
+    app, announced = failing(None)
+
+    def is_known(request, **kwargs):
+        if "name" not in request.query:
+            raise HTTPConstraintError("Who are you?", status=401)
+
+    def view(request):
+        return Response(200, "Hello.")
+
+    async def async_view(request):
+        return view(request)
+
+    app.resolver.router.register("/hello", pipeline=(constrained(is_known),))(
+        async_view if is_async else view)
+    assert get(app, "/hello?name=Ana").text == "Hello."
+    response = get(app, "/hello")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Who are you?"
+    app.errors.register(401)(answer(418))
+    assert get(app, "/hello").status_code == 418
     assert announced == []
 
 

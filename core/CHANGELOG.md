@@ -118,3 +118,8 @@ too.
 - A form with files whose boundary is between quotes, like
   `boundary="----=_Part_1"`, is read. It was a 400 for these clients, often
   written in Java.
+- The `HTTPConstraintError` of [prejudice](https://pypi.org/project/prejudice/)
+  is answered with its status and its message, as a `HTTPError` is. It was a
+  500. `app.errors.register(401)` is for both. The `ConstraintError` without
+  a status and the `ConstraintsErrors` are still unexpected. See
+  [the constraints](../wsgi/docs/nodes.md#the-constraints-of-a-view).

@@ -92,9 +92,10 @@ A node turns the errors into responses:
 | `HTTPError`                        | its status, its body and its headers |
 | `ContentTooLarge`                  | a 413 |
 | `ParsingException`                 | a 400: the client sent something malformed |
+| `HTTPConstraintError`              | its status and its message: see [the constraints](#the-constraints-of-a-view) |
 | any other one                      | a 500 |
 
-The first three are expected: they are only logged as `debug`, by
+The first four are expected: they are only logged as `debug`, by
 `Application`. The last one is logged as `critical`, with its traceback, and
 the client is not told about it.
 
@@ -132,7 +133,8 @@ assert client.get("/shop/bye", status=404).text == "<h1>Nothing here</h1>"
   all of yours: one for `ValueError` also answers to a `ParsingException`, which
   is a `ValueError`.
 - **A status is for all the errors that lead to it**: 400 has the
-  `HTTPError(400)` and the `ParsingException`, 413 has the `ContentTooLarge`.
+  `HTTPError(400)`, the `HTTPConstraintError` of this status and the
+  `ParsingException`, 413 has the `ContentTooLarge`.
   The error is then not always a `HTTPError`, with its `body` and its `headers`.
 - A status comes before `HTTPError`, which is for all the statuses without a
   handler: a 405, a 415... A type that is more precise, like `ParsingException`
@@ -153,6 +155,41 @@ assert client.get("/shop/bye", status=404).text == "<h1>Nothing here</h1>"
   the handlers of both, and `mine` comes first.
 - They are those of a single application: neither its sinks nor the `Mapping`
   around it use them.
+
+#### The constraints of a view
+
+With [prejudice](https://pypi.org/project/prejudice/), a view tells what it needs
+before it is called. A constraint receives what the view receives, and raises an
+error to refuse:
+
+```python
+from prejudice import HTTPConstraintError, constrained
+
+
+def has_api_key(request, **kwargs):
+    if request.headers.get("X-Api-Key") != "secret":
+        raise HTTPConstraintError("The API key is not valid.", status=403)
+
+
+@shop.resolver.router.register("/orders")
+@constrained(has_api_key)
+def orders(request):
+    return Response.json([])
+
+
+assert client.get("/shop/orders", headers={"X-Api-Key": "secret"}).json == []
+refused = client.get("/shop/orders", status=403)
+assert refused.text == "The API key is not valid."
+```
+
+- `app.errors.register(403)` answers to it too.
+- **A `ConstraintError` has no status: it is a 500**, as is a `ConstraintsErrors`,
+  which has several of them. They are also used for what is not a request.
+  An application that raises them in its views registers its own answer.
+- This error has no headers. To send some, like the `WWW-Authenticate` of a 401,
+  the constraint raises a `HTTPError`.
+- `pipeline=(constrained(has_api_key),)` does the same. In `wolfsgi.asgi`, an
+  `async def` view [needs this form](../../asgi/README.md#the-errors).
 
 #### A page with the layout
 
