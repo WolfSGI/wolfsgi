@@ -217,8 +217,7 @@ def test_merging_the_registries_of_wolf(merge, threads):
     assert part.text == "3 /folders/1/documents/a/parts/3"
     assert threads[:3] == ["loop", "thread", "thread"]
     # The shared ones still give functions that are not awaited.
-    matched = shared.match(Folder("1"), "/documents/a", "GET")
-    assert matched.component(None, Folder("1"), uid="a").uid == "1.a"
+    assert shared.resolve(Folder("1"), "/documents/a")[0].uid == "1.a"
 
 
 @pytest.mark.parametrize("merge", (operator.or_, operator.ior))

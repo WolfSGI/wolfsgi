@@ -543,7 +543,8 @@ client.get("/folders/1/documents/b", status=404)
 ```
 
 The longest path is tried first. A factory is only used if what it accepts is
-at the beginning of the path.
+at the beginning of the path. This search is the one of
+[trailway](https://pypi.org/project/trailway/), which can be used without wolf.
 
 The factories have [requirements](#requirements) too, which choose between them
 as between the views. They receive the request, and what the middlewares and the previous
@@ -961,14 +962,14 @@ assert single.get("/some/path").json == "http://localhost/any"
   a `LookupError` is raised if there is no such view, or nothing that leads to
   the target.
 - `ContextRegistry`: the factories. `register(root, path, ...)` is a decorator.
-  Keep the default `methods`: the same factories are used for all the methods of
-  HTTP.
+  It is a `Trail` of [trailway](https://pypi.org/project/trailway/), whose
+  factories receive the request. They are used for all the methods of HTTP.
 - `ViewRegistry`: the views, by class. `register(cls, path, ...)` is a
   decorator. It is also the one of `TraversingResolver`.
 - `ViewRegistry.call(request, context, path)`: find the view of a context, and
   answer with it. Useful in a resolver of your own.
-- `ContextNotFound`: there is no object for a path. The resolver turns it into a
-  404.
+- The `NotFound` of trailway: there is no object for a path. The resolver turns
+  it into a 404.
 
 ### `wolfsgi.core.resolvers.traversing`
 

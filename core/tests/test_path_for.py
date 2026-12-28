@@ -65,7 +65,7 @@ def resolver():
 @pytest.fixture
 def locate(resolver):
     root = object()
-    return lambda path: resolver.contexts.resolve(root, path, "GET", REQUEST)[0]
+    return lambda path: resolver.contexts.resolve(root, path, REQUEST)[0]
 
 
 def test_traject_path_for_the_source(resolver, locate):
@@ -170,8 +170,8 @@ def test_traject_path_for_with_a_parent(resolver, variable):
         Folder, f"/sub/{{{variable}}}")(get_subfolder)
 
     app = App()
-    folder, _ = resolver.contexts.resolve(app, "/root/1", "GET", REQUEST)
-    child, _ = resolver.contexts.resolve(app, "/root/1/sub/2", "GET", REQUEST)
+    folder, _ = resolver.contexts.resolve(app, "/root/1", REQUEST)
+    child, _ = resolver.contexts.resolve(app, "/root/1/sub/2", REQUEST)
 
     # Without a parent, this is a sibling.
     assert resolver.path_for(
@@ -200,7 +200,7 @@ def test_traject_path_for_with_a_wrong_parent():
     resolver = TrajectResolver()
     resolver.contexts.register(App, "/folders/{folder_id}")(get_folder)
     resolver.views.register(Folder, "/", name="view")(view)
-    folder, _ = resolver.contexts.resolve(App(), "/folders/1", "GET", REQUEST)
+    folder, _ = resolver.contexts.resolve(App(), "/folders/1", REQUEST)
     with pytest.raises(TypeError, match="give both"):
         resolver.path_for(folder, "view", parent=folder)
     with pytest.raises(LookupError, match="No path found from .*Document"):
@@ -255,14 +255,14 @@ def site():
 @pytest.mark.parametrize("path", (
     "/sections/1", "/sections/1/articles/2", "/sections/1/comments/3"))
 def test_traject_path_for_a_shared_factory(site, path):
-    parent, _ = site.contexts.resolve(Site(), path, "GET", REQUEST)
+    parent, _ = site.contexts.resolve(Site(), path, REQUEST)
     expected = f"{path}/comments/9"
     assert site.path_for(
         parent, "view", target=Comment(), parent=parent, comment_id=9
     ) == expected
 
     # The URL leads back to where it was made for.
-    found, _ = site.contexts.resolve(Site(), expected, "GET", REQUEST)
+    found, _ = site.contexts.resolve(Site(), expected, REQUEST)
     assert isinstance(found, Comment)
     assert found.__parent__.__path__ == path
     assert site.path_for(found, "view") == expected

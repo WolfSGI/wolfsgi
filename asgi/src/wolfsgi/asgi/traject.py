@@ -4,57 +4,57 @@ As the views, an `async def` factory runs in the event loop, and a `def` one in
 a thread.
 """
 from dataclasses import dataclass, field
+from trailway import Located, NotFound
 from kettu.exceptions import HTTPError
 from wolfsgi.core.application import BaseApplication
-from wolfsgi.core.resolvers import Located, traject
-from wolfsgi.core.resolvers.traject import ContextNotFound
-from wolfsgi.core.resolvers.typed_router import TypedRouter
+from wolfsgi.core.resolvers import traject
 from wolfsgi.asgi.routing import Router
 from wolfsgi.asgi.threads import as_async
 
 
-class AwaitedRouter(TypedRouter):
-    """What is registered is awaited, and so is what comes from a merge."""
+class ViewRegistry(traject.ViewRegistry):
+    """The views of the contexts. `call` returns a coroutine.
 
-    def __init__(self):
-        super().__init__()
-        self.default_factory = Router
+    The `TraversingResolver` of wolf can use it too.
+    """
+
+    router_class = Router
 
     def register(self, root, path, methods=None, pipeline=None, **options):
         return super().register(
             root, path, methods, (*(pipeline or ()), as_async), **options)
 
     def __ror__(self, other):
-        if not isinstance(other, TypedRouter):
-            return NotImplemented
-        new = self.__class__()
-        new |= other
-        new |= self
-        return new
+        # The one of wolf, on the left.
+        return self.__class__() | other | self
 
 
-class ViewRegistry(AwaitedRouter, traject.ViewRegistry):
-    """The views of the contexts. `call` returns a coroutine.
-
-    The `TraversingResolver` of wolf can use it too.
-    """
-
-
-class ContextRegistry(AwaitedRouter, traject.ContextRegistry):
+class ContextRegistry(traject.ContextRegistry):
     """The factories of the contexts."""
 
-    async def resolve(self, root, path, method, request, partial=None):
-        while step := self.find_step(root, path, method, request):
-            found, stub, path = step
-            obj = await found.component(request, root, **found.params)
-            if obj is None:
-                raise ContextNotFound(stub)
-            root = Located(obj, parent=root, path=stub)
+    router_class = Router
+
+    def register(self, root, path, pipeline=None, **options):
+        return super().register(
+            root, path, (*(pipeline or ()), as_async), **options)
+
+    def __ror__(self, other):
+        # The one of wolf, on the left.
+        return self.__class__() | other | self
+
+    async def resolve(
+            self, start, path, source=None, extra=None, partial=False):
+        while step := self.find_step(start, path, extra):
+            factory, variables, stub, path = step
+            found = await factory(source, start, **variables)
+            if found is None:
+                raise NotFound(stub)
+            start = Located(found, parent=start, path=stub)
             if not path:
-                return root, ""
+                return start, ""
         if partial:
-            return root, path
-        raise ContextNotFound(path)
+            return start, path
+        raise NotFound(path)
 
 
 @dataclass(kw_only=True, repr=False)
@@ -67,8 +67,9 @@ class TrajectResolver(traject.TrajectResolver):
         app = request.get(BaseApplication)
         try:
             leaf, view_path = await self.contexts.resolve(
-                app, request.path, "GET", request, partial=True)
-        except ContextNotFound as exc:
+                app, request.path, request,
+                extra=traject.requirement_values(request), partial=True)
+        except NotFound as exc:
             raise HTTPError(404) from exc
 
         return await self.views.call(request, leaf, view_path)

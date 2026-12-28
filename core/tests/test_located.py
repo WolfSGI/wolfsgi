@@ -82,7 +82,7 @@ def test_located_by_traject():
     root = object()
 
     leaf, view_path = contexts.resolve(
-        root, "/folders/1/documents/doc", "GET", request, partial=True)
+        root, "/folders/1/documents/doc", request, partial=True)
     assert leaf.__wrapped__ is document
     assert leaf.__path__ == "/folders/1/documents/doc"
     assert leaf.__parent__.__path__ == "/folders/1"

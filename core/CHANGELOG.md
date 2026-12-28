@@ -66,6 +66,16 @@ too.
 
 - `register`, in the registries of the contexts and the views, takes `methods`
   before `pipeline`, as `Router` does.
+- `ContextRegistry` is a `Trail` of
+  [trailway](https://pypi.org/project/trailway/), which is now required. The
+  factories are written as before, with these changes:
+  - `register` doesn't take `methods` anymore: a factory is used for all of them.
+  - `resolve(root, path, request, extra=None, partial=False)` doesn't take the
+    HTTP method. `extra` is what the requirements of the factories receive.
+  - `ContextNotFound` is replaced by the `NotFound` of trailway.
+  - What `reverse` returns starts with a single `/`.
+- `Located` comes from trailway. It can still be imported from
+  `wolfsgi.core.resolvers`.
 - The path of a request is not decoded twice by `TraversingResolver`: `%2541`
   is `%41`, not `A`.
 - Two views for the same path and the same method, with the same requirements
@@ -108,8 +118,7 @@ too.
 - `ContextRegistry.find_step` finds the next factory of a path without calling
   it. `wolfsgi.asgi.traject` uses it, to await the factories.
 - The factories of `ContextRegistry` use their `requirements`, as the views do.
-  A factory that had some was never used. `ContextRegistry.resolve` thus needs a
-  request, with its `extra`. See
+  A factory that had some was never used. See
   [the factories](docs/resolvers.md#the-factories).
 - The factories of `ContextRegistry` can have their annotations as text, with
   `from __future__ import annotations`: no URL was found through them. A name

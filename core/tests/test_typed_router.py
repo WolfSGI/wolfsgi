@@ -139,7 +139,7 @@ def test_context_registry_or(folders, documents):
     merged = folders | documents
     assert type(merged) is ContextRegistry
     found, rest = merged.resolve(
-        object(), "/folders/a/documents/b", "GET", REQUEST)
+        object(), "/folders/a/documents/b", REQUEST)
     assert isinstance(found, Document)
     assert rest == ""
     assert merged.reverse(Document, object).lstrip("/") == (
@@ -149,7 +149,7 @@ def test_context_registry_or(folders, documents):
 def test_context_registry_or_keeps_the_operands(folders, documents):
     folders | documents
     with pytest.raises(LookupError):
-        folders.resolve(object(), "/folders/a/documents/b", "GET", REQUEST)
+        folders.resolve(object(), "/folders/a/documents/b", REQUEST)
     with pytest.raises(LookupError):
         folders.reverse(Document, object)
     with pytest.raises(LookupError):
@@ -161,7 +161,7 @@ def test_context_registry_ior(folders, documents):
     contexts |= documents
     assert contexts is folders
     found, rest = contexts.resolve(
-        object(), "/folders/a/documents/b", "GET", REQUEST)
+        object(), "/folders/a/documents/b", REQUEST)
     assert isinstance(found, Document)
     assert contexts.reverse(Document, object).lstrip("/") == (
         "folders/{name}/documents/{name}")

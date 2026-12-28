@@ -1,14 +1,16 @@
 import typing as t
-from collections import defaultdict
 from wolfsgi.core.pipeline import Wrapper, chain_wrap
 from signature_registries import TypedValue
 from .routing import Router, HTTPMethods, RouteGroup, get_endpoints
 
 
-class TypedRouter(TypedValue[t.Any, Router], defaultdict):
+class TypedRouter(TypedValue[t.Any, Router]):
 
-    def __init__(self):
-        defaultdict.__init__(self, Router)
+    router_class: type[Router] = Router
+
+    def __missing__(self, root: type[t.Any]) -> Router:
+        router = self[root] = self.router_class()
+        return router
 
     def add(
             self,

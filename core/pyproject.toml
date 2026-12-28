@@ -27,8 +27,9 @@ dependencies = [
   "signature_registries >= 0.3",
   "structlog",
   "svcs >= 26.1",
-  "vernacular >= 0.4",
+  "trailway >= 0.1a1",
   "wrapt",
+  "vernacular >= 0.4",
 ]
 
 [project.urls]

@@ -2,7 +2,8 @@ import pytest
 from unittest.mock import Mock
 from webtest.app import TestRequest as EnvironBuilder
 from wolfsgi.core.resolvers.traject import (
-    ContextNotFound, ContextRegistry, TrajectResolver)
+    ContextRegistry, TrajectResolver)
+from trailway import NotFound
 from wolfsgi.wsgi import Application, Response
 
 
@@ -58,6 +59,6 @@ def test_context_not_found(resolver, path, status):
 def test_context_not_found_without_partial():
     # It is still a LookupError.
     with pytest.raises(LookupError) as exc:
-        ContextRegistry().resolve(object(), "/unknown", "GET", None)
-    assert exc.type is ContextNotFound
+        ContextRegistry().resolve(object(), "/unknown")
+    assert exc.type is NotFound
     assert exc.value.args == ("/unknown",)
