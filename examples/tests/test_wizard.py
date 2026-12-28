@@ -1,12 +1,18 @@
 """A form in several steps."""
 import sys
 from importlib import import_module
+from pathlib import Path
 import pytest
 from webtest import TestApp
 
 
+EXAMPLES = Path(__file__).parent.parent
+
+
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    # `pytest`, unlike `python -m pytest`, does not add this folder.
+    monkeypatch.syspath_prepend(EXAMPLES)
     app = import_module("wsgi.wizard.app")
     yield TestApp(app.create_app(tmp_path))
     # The other tests import a copy of the examples.

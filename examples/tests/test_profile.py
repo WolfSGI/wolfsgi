@@ -1,12 +1,18 @@
 """A page made of other views."""
 import sys
 from importlib import import_module
+from pathlib import Path
 import pytest
 from webtest import TestApp
 
 
+EXAMPLES = Path(__file__).parent.parent
+
+
 @pytest.fixture
-def create_client():
+def create_client(monkeypatch):
+    # `pytest`, unlike `python -m pytest`, does not add this folder.
+    monkeypatch.syspath_prepend(EXAMPLES)
     app = import_module("wsgi.profile.app")
     yield lambda *pages, user="ana": TestApp(
         app.create_app(*pages), extra_environ={"REMOTE_USER": user})
