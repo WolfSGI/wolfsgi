@@ -96,7 +96,7 @@ the resolvers and the parsers are in
 
 - `Application()` has a `RouteResolver` by default, as in `wolfsgi.asgi`. Give
   a `resolver` to choose another one, or to use a router that already exists.
-- `ComposedPage`, in `wolfsgi.wsgi.rendering.composed`, is a page made of other
+- `ComposedPage`, in `wolfsgi.wsgi.composed`, is a page made of other
   views: one at a time, or all of them. See
   [the rendering](docs/rendering.md#pages-made-of-other-views).
 - `HTTPSession` warns when it has no `salt`: the HTTP sessions are lost at

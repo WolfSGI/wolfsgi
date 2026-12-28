@@ -10,7 +10,7 @@ import colander
 from fct_annotate import annotation
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
-from wolfsgi.wsgi.rendering.composed import Places
+from wolfsgi.wsgi.composed import Places
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.wsgi.rendering import formats, renderer, responds

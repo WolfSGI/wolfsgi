@@ -21,7 +21,7 @@ from wolfsgi.wsgi.rendering.renderer import Renderer, renderer
 from wolfsgi.wsgi.response import Response
 
 
-logger = structlog.get_logger("wolfsgi.wsgi.rendering.composed")
+logger = structlog.get_logger("wolfsgi.wsgi.composed")
 
 
 # The first field of each form: its ids are its own.

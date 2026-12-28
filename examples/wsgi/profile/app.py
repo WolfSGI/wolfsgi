@@ -9,7 +9,7 @@ from wolfsgi.core.when import When
 from wolfsgi.form import Form, trigger
 from wolfsgi.wsgi import Application, Request, Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.rendering.composed import ComposedPage
+from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.templates import Templates
 from wolfsgi.wsgi.rendering.ui import UI
 

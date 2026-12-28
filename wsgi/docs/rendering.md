@@ -288,7 +288,7 @@ subclass is often enough for the whole site:
 
 ```python
 from wolfsgi.core.resolvers import APIView
-from wolfsgi.wsgi.rendering.composed import ComposedPage
+from wolfsgi.wsgi.composed import ComposedPage
 
 
 write("tabs.pt", """<nav>
@@ -466,7 +466,7 @@ are those of the place where it is displayed. A view that writes its own links
 finds this place with the service `Places`:
 
 ```python
-from wolfsgi.wsgi.rendering.composed import Places
+from wolfsgi.wsgi.composed import Places
 
 
 @account.register(..., name="where", title="Where", order=2)
@@ -560,7 +560,7 @@ The method of the registries is
 `register(types, name="", *, title="", description="", order=0, classifiers=..., conditions=...)`,
 a decorator. A module can create its own registries and give them to the `UI`.
 
-### `wolfsgi.wsgi.rendering.composed`
+### `wolfsgi.wsgi.composed`
 
 - `ComposedPage(*, selector="page", show_all=False, toggle=None)`: an instance of a
   subclass is a view.

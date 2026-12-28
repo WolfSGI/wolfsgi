@@ -8,7 +8,7 @@ from wolfsgi.core.decorators import ondemand
 from wolfsgi.core.when import When
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.rendering.composed import ComposedPage
+from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.templates import Templates
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.wsgi.request import Request

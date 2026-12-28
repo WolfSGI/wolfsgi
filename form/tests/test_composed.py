@@ -6,7 +6,7 @@ from html import escape
 from webtest import TestApp
 from wolfsgi.form import Form, trigger
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.wsgi.rendering.composed import ComposedPage
+from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.ui import UI
 
 

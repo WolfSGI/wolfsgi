@@ -12,7 +12,7 @@ from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.traject import TrajectResolver
 from wolfsgi.wsgi import Application, Request, Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.rendering.composed import ComposedPage, Places
+from wolfsgi.wsgi.composed import ComposedPage, Places
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.wsgi.resources import ResourceManager
