@@ -152,9 +152,9 @@ def test_handler_of_a_status():
     assert announced == []
 
 
+@pytest.mark.parametrize("in_pipeline", (False, True))
 @pytest.mark.parametrize("is_async", (False, True))
-def test_constrained_view(is_async):
-    """In the `pipeline`: as a decorator, `constrained` hides an async view."""
+def test_constrained_view(is_async, in_pipeline):
     app, announced = failing(None)
 
     def is_known(request, **kwargs):
@@ -167,8 +167,12 @@ def test_constrained_view(is_async):
     async def async_view(request):
         return view(request)
 
-    app.resolver.router.register("/hello", pipeline=(constrained(is_known),))(
-        async_view if is_async else view)
+    chosen = async_view if is_async else view
+    constraint = constrained(is_known)
+    if in_pipeline:
+        app.resolver.router.register("/hello", pipeline=(constraint,))(chosen)
+    else:
+        app.resolver.router.register("/hello")(constraint(chosen))
     assert get(app, "/hello?name=Ana").text == "Hello."
     response = get(app, "/hello")
     assert response.status_code == 401

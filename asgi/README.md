@@ -300,7 +300,7 @@ async def not_found(request, error):
   raised when the application itself is wrong, which is not a 422.
 
 [The constraints of prejudice](../wsgi/docs/nodes.md#the-constraints-of-a-view)
-are given in the `pipeline`:
+protect an `async def` view as any other one:
 
 ```python
 from prejudice import HTTPConstraintError, constrained
@@ -311,16 +311,15 @@ def has_api_key(request, **kwargs):
         raise HTTPConstraintError("The API key is not valid.", status=403)
 
 
-@app.resolver.router.register("/orders", pipeline=(constrained(has_api_key),))
+@app.resolver.router.register("/orders")
+@constrained(has_api_key)
 async def orders(request):
     return Response.json([])
 ```
 
-- **Not as a decorator of an `async def` view**: `constrained` hides that it is
-  async, nothing awaits it, and each accepted request fails. A `def` view can
-  have it.
-- In the `pipeline`, a constraint runs in the loop, even for a `def` view: it must
-  not block. As a decorator of a `def` view, it runs in its thread.
+- **A constraint runs where the view does**: in the loop for an `async def` view,
+  where it must not block, and in the thread of a `def` one. In a `pipeline`, it
+  always runs in the loop.
 - A constraint can't be `async def`: prejudice refuses it with a `TypeError`.
 
 ## Mounting other applications

@@ -188,8 +188,8 @@ assert refused.text == "The API key is not valid."
   An application that raises them in its views registers its own answer.
 - This error has no headers. To send some, like the `WWW-Authenticate` of a 401,
   the constraint raises a `HTTPError`.
-- `pipeline=(constrained(has_api_key),)` does the same. In `wolfsgi.asgi`, an
-  `async def` view [needs this form](../../asgi/README.md#the-errors).
+- `pipeline=(constrained(has_api_key),)` does the same.
+- The `async def` views of `wolfsgi.asgi` [can have some too](../../asgi/README.md#the-errors).
 
 #### A page with the layout
 
