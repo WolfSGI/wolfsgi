@@ -43,6 +43,8 @@ Command        Folder             What it shows
                                   application
 `profile`      `wsgi/profile`     a `ComposedPage`: a page made of other views,
                                   with conditions
+`wizard`       `wsgi/wizard`      a `Wizard`: a form in several steps, checked as a
+                                  whole
 `wsgi_openapi` `wsgi/openapi`     the API of `asgi/openapi`, with `def` views:
                                   compare their `app.py`
 `all`                             most of them together, each under its own path

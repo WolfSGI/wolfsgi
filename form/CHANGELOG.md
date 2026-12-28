@@ -13,5 +13,7 @@ The first version, for those who used `wolf_form`.
 
 - Several forms can be in the same page, with a `ComposedPage`: see
   [the rendering](../wsgi/docs/rendering.md#pages-made-of-other-views).
+- `Wizard`: a form in several steps, with a validation of all of them at the end. See
+  [the documentation](README.md#a-form-in-several-steps).
 - `TOTPCSRF` protects the forms with a CSRF token, tied to the HTTP session. It is
   checked before any action.

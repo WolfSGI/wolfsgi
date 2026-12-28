@@ -1,0 +1,12 @@
+<ol>
+  <li tal:repeat="section sections">
+    <strong tal:condition="section.opened">${section.title}</strong>
+    <a tal:condition="not section.opened" href="${section.url}">${section.title}</a>
+  </li>
+</ol>
+<tal:block repeat="section sections">
+  <section tal:condition="section.opened">
+    <p>${section.description}</p>
+    <div tal:replace="structure section.content" />
+  </section>
+</tal:block>

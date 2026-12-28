@@ -49,3 +49,135 @@ in the forms.
 
 To protect the forms against cross-site request forgery, install `TOTPCSRF`: see
 [its documentation](src/wolfsgi/form/csrf.py).
+
+## A form in several steps
+
+A `Wizard` is a form whose `steps` are filled one by one. Each one has its own
+schema:
+
+```python
+import colander
+from wolfsgi.form.wizard import InvalidStep, Step, Wizard
+from wolfsgi.wsgi import Response
+
+
+class Person(colander.Schema):
+    name = colander.SchemaNode(colander.String())
+    country = colander.SchemaNode(colander.String())
+
+
+class Address(colander.Schema):
+    city = colander.SchemaNode(colander.String())
+    country = colander.SchemaNode(colander.String())
+
+
+class Subscription(Wizard):
+    steps = (
+        Step("person", Person(), title="Who are you?"),
+        Step("address", Address(), title="Where do you live?"),
+    )
+
+    def render(self, request, sections, *, context=None):
+        return "".join(
+            f"<h2>{section.title}</h2>{section.content}"
+            for section in sections if section.opened)
+
+    def validate(self, request, values, *, context=None):
+        if values["person"]["country"] != values["address"]["country"]:
+            raise InvalidStep("address", {"country": "Not the same country."})
+
+    def conclude(self, request, values, *, context=None):
+        ...  # Save the values.
+        return Response.redirect("/")
+
+
+app.resolver.router.register("/subscribe")(Subscription)
+```
+
+- **`render` displays the page**: the menu and the form. It receives a section for each
+  step, as in a `ComposedPage`, so the same template can be used by both, with
+  `@renderer(template="...")`. Only the opened section has a `content`.
+- The buttons are `next`, `previous` and `save`. The values of a step are saved once
+  they are valid. `previous` goes back even if they are not, without saving them.
+- **`validate` checks the values of all the steps together**, before `conclude`. An
+  `InvalidStep` displays the form of its step, with a message for each field, and
+  another for the whole step: `InvalidStep("address", message="...")`.
+- `conclude` receives the values by name of step: `values["person"]["name"]`. The saved
+  ones are then forgotten.
+- Any step can be opened, with `?step=address`. The wizard doesn't end while a step was
+  never saved: `save` leads to the first of them.
+- The other forms of the application can be combined with it, as another base class.
+
+### Files, and the other methods
+
+A widget that uploads its files sends a PUT or a DELETE to the URL of its form. The
+answer is the one of the form that has this method. **`Wizard` comes first**:
+
+```python
+from wolfsgi.form import Form
+
+
+class UploadingForm(Form):
+
+    def PUT(self, request, *, context=None):
+        step = request.get(Step)
+        return Response.json({"stored_for": step.name})
+
+
+class Files(Subscription, UploadingForm):
+    pass
+
+
+app.resolver.router.register("/files")(Files)
+```
+
+- The answer is sent as it is. PATCH and DELETE work the same way. Without such a form,
+  they are a 405.
+- **`Step` is a service: the opened step.** Two steps can have a field with the same
+  name, so use the name of the step to keep their files apart.
+- `with self.open_step(request, step):` opens another step for the code inside. In
+  `conclude`, it finds the files of each one.
+
+### Steps that depend on the values
+
+`get_steps` gives the steps, and `get_data` the values that are already saved:
+
+```python
+class Report(Subscription):
+
+    def get_steps(self, request, *, context=None):
+        person = self.get_data(request, context=context).get("person", {})
+        if person.get("country") == "Germany":
+            return self.steps
+        return self.steps[:1]
+```
+
+`validate` and `conclude` don't receive the values of the steps that no longer apply.
+A step that is already saved is not checked again if its own schema changes later: do it
+in `validate`. `get_steps` is called several times by request, so build the schemas once,
+before.
+
+### Where the values are
+
+They are in the HTTP session, for the path of the page. Two consequences:
+
+- The store of the HTTP session has to give back what it receives. With dates, use the
+  `pickle` marshaller, and not `json`.
+- **Two tabs with the same URL share their values.** Put an id in the path, such as
+  `/subscribe/{draft}`, to separate them.
+
+To keep them elsewhere, such as in a document given by the `context`, replace three
+methods:
+
+```python
+class EditDocument(Subscription):
+
+    def get_data(self, request, *, context=None):
+        return context.values
+
+    def save_step(self, request, step, values, *, context=None):
+        context.values = {**context.values, step.name: values}
+
+    def forget(self, request, *, context=None):
+        pass  # The document is kept.
+```
