@@ -42,5 +42,10 @@ app.resolver.router.register("/login")(Login)
 The form is displayed in the layout of the `UI`. Each `trigger` is a button. A
 form that is not valid is displayed again, with its errors.
 
+To have several forms in a page, or a page for each, register them in a
+`ComposedPage`: see
+[the rendering](../wsgi/docs/rendering.md#pages-made-of-other-views). Nothing changes
+in the forms.
+
 To protect the forms against cross-site request forgery, install `TOTPCSRF`: see
 [its documentation](src/wolfsgi/form/csrf.py).

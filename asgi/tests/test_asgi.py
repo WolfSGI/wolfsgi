@@ -990,3 +990,15 @@ async def test_authenticator(actions, make_store):
         assert await status("/logout") == 204
         assert client.cookies["sid"] != before
         assert (await client.get("/me")).status_code == 401
+
+
+def test_responds_twice():
+    async def view(request):
+        return {}
+
+    for func in (view, lambda request: {}):
+        as_json = responds(formats.JSON)(func)
+        with pytest.warns(
+                UserWarning, match="already has a @responds") as told:
+            responds(formats.CSV)(as_json)
+        assert told[0].filename == __file__

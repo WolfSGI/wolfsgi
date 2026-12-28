@@ -1,7 +1,8 @@
 import pytest
+import wrapt
 from kettu.headers import ContentType
 from wolfsgi.core import formats
-from wolfsgi.core.decorators import find_answer, ondemand, responds
+from wolfsgi.core.decorators import ondemand, responds
 from wolfsgi.core.pipeline import chain_wrap
 from wolfsgi.core.request import BaseRequest
 from wolfsgi.core.resolvers import APIView
@@ -63,7 +64,7 @@ def test_without_a_format(request_):
         responds(None, status=204, columns=("name",))
 
     view = responds(None, status=204, responses={404: "Unknown."})(id)
-    found = find_answer(view)
+    found = responds.find(view)
     assert (found.format, found.status) == (None, 204)
     assert found.responses == {404: "Unknown."}
 
@@ -115,7 +116,30 @@ def test_without_a_request():
     assert formats.Raw(content_type="text/plain").serialize("a") == "a"
 
 
-def test_find_answer():
+def test_raw():
+    @wrapt.decorator
+    def decorator(wrapped, instance, args, kwargs):
+        return [wrapped(*args, **kwargs)]
+
+    class View(APIView):
+        @responds(formats.JSON)
+        @decorator
+        def GET(self, request):
+            return self
+
+    view = View()
+    assert responds.raw(view.GET, None) == [view]
+
+
+def test_responds_twice():
+    as_json = responds(formats.JSON)(lambda request: {})
+    with pytest.warns(UserWarning, match="already has a @responds") as told:
+        responds(formats.CSV)(as_json)
+    # This line, and not one of wolfsgi.
+    assert told[0].filename == __file__
+
+
+def test_find():
     def middleware(handler):
         return lambda *args: handler(*args)
 
@@ -124,11 +148,21 @@ def test_find_answer():
 
     # The same view in two formats.
     as_json, as_csv = responds(formats.JSON)(view), responds(formats.CSV)(view)
-    assert type(find_answer(as_json).format) is formats.JSON
-    assert type(find_answer(as_csv).format) is formats.CSV
-    assert type(find_answer(
+    assert type(responds.find(as_json).format) is formats.JSON
+    assert type(responds.find(as_csv).format) is formats.CSV
+    assert type(responds.find(
         chain_wrap([middleware], as_csv)).format) is formats.CSV
-    assert find_answer(view) is None
+    assert responds.find(view) is None
+
+    assert responds.find(as_json, outermost=True) is responds.find(as_json)
+    covered = wrapt.decorator(lambda *args: None)(as_json)
+    assert responds.find(covered) is responds.find(as_json)
+    assert responds.find(covered, outermost=True) is None
+
+    assert responds.find(covered, formats.JSON) is responds.find(as_json)
+    assert responds.find(as_json, formats.JSON, outermost=True)
+    assert responds.find(as_json, formats.CSV) is None
+    assert responds.find(responds(None)(view), formats.JSON) is None
 
     class View(APIView):
         @responds(formats.JSON, responses={409: "Taken."})
@@ -142,7 +176,7 @@ def test_find_answer():
         def PUT(self, request): ...
 
     found = {
-        method: find_answer(chain_wrap([middleware], endpoint))
+        method: responds.find(chain_wrap([middleware], endpoint))
         for endpoint, (method,) in get_endpoints(View)}
     assert found["GET"].responses == {409: "Taken."}
     assert type(found["POST"].format) is formats.CSV

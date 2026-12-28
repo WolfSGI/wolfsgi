@@ -1,0 +1,13 @@
+<nav>
+  <a href="?all=0">One page</a>
+  <a href="?all=1">All the pages</a>
+  <ul>
+    <li tal:repeat="section sections">
+      <a href="${section.url}">${section.title}</a>
+    </li>
+  </ul>
+</nav>
+<tal:block repeat="section sections">
+  <section tal:condition="section.content is not None"
+           tal:content="structure section.content" />
+</tal:block>

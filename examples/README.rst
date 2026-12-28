@@ -41,6 +41,8 @@ Command        Folder             What it shows
                                   `wsgi/jobs/README.rst`
 `websockets`   `wsgi/ws`          a WebSocket server in a thread, beside the
                                   application
+`profile`      `wsgi/profile`     a `ComposedPage`: a page made of other views,
+                                  with conditions
 `wsgi_openapi` `wsgi/openapi`     the API of `asgi/openapi`, with `def` views:
                                   compare their `app.py`
 `all`                             most of them together, each under its own path

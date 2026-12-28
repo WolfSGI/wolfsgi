@@ -84,6 +84,11 @@ def openapi_app():
     return create_app()
 
 
+def profile_app():
+    from wsgi.profile.app import create_app
+    return start(create_app("password", "messaging", "cousers"))
+
+
 # What exists on both servers: the one added last has the name of its server
 # first.
 def wsgi_openapi_app():
@@ -152,6 +157,11 @@ def jobs(host: str="0.0.0.0", port: int=8000):
 @cli
 def websockets(host: str="0.0.0.0", port: int=8000):
     serve(websockets_app, host, port)
+
+
+@cli
+def profile(host: str="0.0.0.0", port: int=8000):
+    serve(profile_app, host, port)
 
 
 @cli

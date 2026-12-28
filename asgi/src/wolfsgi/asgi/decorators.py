@@ -1,21 +1,19 @@
 import wrapt
 from inspect import Parameter, Signature, iscoroutinefunction
 from wolfsgi.core import decorators
-from wolfsgi.core.decorators import Answer, find_dependencies
+from wolfsgi.core.decorators import find_dependencies
 
 
-def responds(format, /, *, status=200, responses=None, **options):
+class responds(decorators.responds):
     """The `responds` of wolf, for any kind of view."""
-    answer = Answer(format, options, status, responses)
 
-    def answering(wrapped, instance, args, kwargs):
-        return answer.make(args[0], wrapped(*args, **kwargs))
+    def get_wrapper(self, view):
+        if iscoroutinefunction(view):
+            return self.async_answering
+        return self.answering
 
-    async def async_answering(wrapped, instance, args, kwargs):
-        return answer.make(args[0], await wrapped(*args, **kwargs))
-
-    return lambda view: answer.decorate(
-        view, async_answering if iscoroutinefunction(view) else answering)
+    async def async_answering(self, wrapped, instance, args, kwargs):
+        return self.make(args[0], await wrapped(*args, **kwargs))
 
 
 def ondemand(func):

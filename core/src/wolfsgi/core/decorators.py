@@ -1,3 +1,4 @@
+import warnings
 import wrapt
 from collections.abc import Callable, Iterator, Mapping
 from inspect import Parameter, Signature
@@ -72,60 +73,7 @@ def ondemand(func: Callable) -> Callable:
     return dispatch(func)
 
 
-class Answer:
-    """What `@responds` tells about a view."""
-
-    def __init__(
-            self,
-            format: type[Format] | None,
-            options: Mapping[str, Any],
-            status: HTTPCode,
-            responses: Mapping[int, Any] | None):
-        if format is not None:
-            self.format = format(**options)
-        elif options:
-            raise TypeError(
-                f"Without a format, there is no option {', '.join(options)}.")
-        else:
-            self.format = None
-        self.status = status
-        self.responses = responses or {}
-
-    def make(self, request: BaseRequest, content: Any) -> BaseResponse:
-        if isinstance(content, BaseResponse):
-            return content
-        if self.format is None:
-            if content is not None:
-                raise TypeError(f"Unable to render type: {type(content)}.")
-            return request.response_cls(self.status)
-        response = request.response_cls(
-            self.status, self.format.render(request, content))
-        response.headers.content_type = self.format.content_type
-        return response
-
-    def decorate(self, view: Callable, wrapper: Callable) -> Callable:
-        decorated = wrapt.decorator(wrapper)(view)
-        # On the decorator, not on the view: it can have several formats.
-        decorated._self_answer = self
-        return decorated
-
-
-def find_answer(view: Callable) -> Answer | None:
-    """The one of a view, under its other decorators."""
-    while view is not None:
-        # A method knows its decorator as its parent.
-        for found in (view, getattr(view, "_self_parent", None)):
-            if answer := getattr(found, "_self_answer", None):
-                return answer
-        view = getattr(view, "__wrapped__", None)
-    return None
-
-
-def responds(
-        format: type[Format] | None, /, *,
-        status: HTTPCode = 200,
-        responses: Mapping[int, Any] | None = None,
-        **options) -> Callable:
+class responds:
     """Write what a view returns, in a format::
 
         @responds(formats.CSV, columns=("name", "age"))
@@ -144,9 +92,74 @@ def responds(
     The options are those of the format. The `responses` are the other answers
     of the view, by status: they are only a description.
     """
-    answer = Answer(format, options, status, responses)
 
-    def answering(wrapped, instance, args, kwargs) -> BaseResponse:
-        return answer.make(args[0], wrapped(*args, **kwargs))
+    def __init__(
+            self,
+            format: type[Format] | None, /, *,
+            status: HTTPCode = 200,
+            responses: Mapping[int, Any] | None = None,
+            **options):
+        if format is not None:
+            self.format = format(**options)
+        elif options:
+            raise TypeError(
+                f"Without a format, there is no option {', '.join(options)}.")
+        else:
+            self.format = None
+        self.status = status
+        self.responses = responses or {}
 
-    return lambda view: answer.decorate(view, answering)
+    def __call__(self, view: Callable) -> Callable:
+        if responds.find(view):
+            warnings.warn(
+                "This view already has a @responds: this one is ignored.",
+                stacklevel=2)
+        return wrapt.FunctionWrapper(view, self.get_wrapper(view))
+
+    def get_wrapper(self, view: Callable) -> Callable:
+        return self.answering
+
+    def answering(self, wrapped, instance, args, kwargs) -> BaseResponse:
+        return self.make(args[0], wrapped(*args, **kwargs))
+
+    def make(self, request: BaseRequest, content: Any) -> BaseResponse:
+        if isinstance(content, BaseResponse):
+            return content
+        if self.format is None:
+            if content is not None:
+                raise TypeError(f"Unable to render type: {type(content)}.")
+            return request.response_cls(self.status)
+        response = request.response_cls(
+            self.status, self.format.render(request, content))
+        response.headers.content_type = self.format.content_type
+        return response
+
+    @staticmethod
+    def raw(view: Callable, *args, **kwargs) -> Any:
+        """Call a view without its outermost decorator, whatever it is.
+
+        If this is `@responds`, this gives its content.
+        """
+        return view.__wrapped__(*args, **kwargs)
+
+    @staticmethod
+    def find(
+            view: Callable,
+            format: type[Format] | None = None, /, *,
+            outermost: bool = False) -> "responds | None":
+        """The `@responds` of a view, even under other decorators, or None.
+
+        With a format, only if it has this one. With `outermost`, only if there
+        is no other decorator above it.
+        """
+        while view is not None:
+            # The wrapper of `FunctionWrapper` is a method of its `responds`.
+            wrapper = getattr(view, "_self_wrapper", None)
+            found = getattr(wrapper, "__self__", None)
+            if isinstance(found, responds) and (
+                    format is None or isinstance(found.format, format)):
+                return found
+            if outermost:
+                return None
+            view = getattr(view, "__wrapped__", None)
+        return None

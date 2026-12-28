@@ -528,6 +528,8 @@ the tags of its resources, whose URLs depend on the request.
 - **It doesn't write the errors.** Those are made by
   [`Response.error`](../../wsgi/docs/response.md#the-format-of-the-errors), even
   under `@responds(formats.JSON)`.
+- **It isn't added to another one.** With two `@responds`, the one under makes the
+  response. The other one is ignored, with a warning.
 - **It doesn't set the headers**, except the Content-Type, nor the status.
 
 ## API
@@ -540,20 +542,30 @@ the tags of its resources, whose URLs depend on the request.
 
   For an `async def` view, take the one of `wolfsgi.asgi.decorators`.
 
-- `find_answer(view)`: what `@responds` was told about a view, or `None`. It is
-  found under the other decorators too, for the tools that describe an
-  application. It has the `format`, that is an object or `None`, the `status` and the
-  `responses`.
+  It is a class. A `responds` has the `format`, that is an object or `None`, the
+  `status` and the `responses`.
+  - `responds.find(view, format=None, *, outermost=False)`: the `@responds` of a
+    view, or `None`. It is found under the other decorators too, for the tools that
+    describe an application. With a format, that is a class, it is only one of this
+    format. With `outermost`, it is `None` if there is a decorator above it.
+  - `responds.raw(view, *args, **kwargs)`: call a view without its outermost
+    decorator, whatever it is. If this is `@responds`, this gives the content of
+    the view, before the format. The decorators under it are called.
 
 ```python
-from wolfsgi.core.decorators import find_answer
-
-
 decorated = responds(
     formats.CSV, columns=("name",), responses={403: "Not yours."})(list_ages)
-answer = find_answer(decorated)
+answer = responds.find(decorated)
 assert answer.format.columns == ("name",)
 assert (answer.status, answer.responses) == (200, {403: "Not yours."})
+
+
+@responds(formats.JSON)
+def heroes(request):
+    return ["Ana"]
+
+
+assert responds.raw(heroes, None) == ["Ana"]
 ```
 
 ### `wolfsgi.core.formats`

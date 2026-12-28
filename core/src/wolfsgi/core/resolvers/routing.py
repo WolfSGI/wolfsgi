@@ -15,15 +15,18 @@ MatchedRoute  # Exposed.
 
 
 def get_endpoints(
-        view: FunctionType | type,
+        view: FunctionType | type | APIView,
         methods: HTTPMethods | None = None
 ) -> Iterator[tuple[Callable, HTTPMethods]]:
     """The callables of a view, with the HTTP methods they answer to."""
     if isinstance(view, type) and issubclass(view, APIView):
+        view = view()
+
+    if isinstance(view, APIView):
         if methods is not None:
             raise AttributeError(
                 "Registration of APIView does not accept methods.")
-        for name, func in inspect.getmembers(view(), inspect.ismethod):
+        for name, func in inspect.getmembers(view, inspect.ismethod):
             if name in METHODS:
                 yield func, [name]
         return
@@ -37,7 +40,7 @@ def get_endpoints(
         endpoint = view
     else:
         raise TypeError(
-            f"A view is a function or a class, not {view!r}.")
+            f"A view is a function, a class or an `APIView`, not {view!r}.")
 
     if methods is None:
         methods = ["GET"]

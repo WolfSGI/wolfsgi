@@ -11,5 +11,7 @@ The first version, for those who used `wolf_form`.
 
 ### New features
 
+- Several forms can be in the same page, with a `ComposedPage`: see
+  [the rendering](../wsgi/docs/rendering.md#pages-made-of-other-views).
 - `TOTPCSRF` protects the forms with a CSRF token, tied to the HTTP session. It is
   checked before any action.

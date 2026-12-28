@@ -2,6 +2,7 @@
 """
 
 from abc import ABC, abstractmethod
+from itertools import count
 from typing import Mapping
 
 import deform
@@ -9,6 +10,7 @@ import colander
 from fct_annotate import annotation
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
+from wolfsgi.wsgi.rendering.composed import Places
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.wsgi.rendering import formats, renderer, responds
@@ -109,6 +111,8 @@ class Form(ABC, APIView):
 
         The CSRF token is added to the bound schema, if `TOTPCSRF` is
         installed.
+
+        In a `ComposedPage`, the form is sent to its own page.
         """
         schema = self.get_schema(request, context=context).bind(
             request=request, context=context
@@ -120,7 +124,15 @@ class Form(ABC, APIView):
             # After the initial data, which have no token.
             schema.add(CSRFNode(name="csrf_token").bind(
                 request=request, context=context))
-        form = deform.form.Form(schema, buttons=self.buttons)
+        options = {}
+        if places := request.get(Places, default=()):
+            # A `ComposedPage` can have several forms.
+            options = {
+                "action": places[-1].url,
+                "formid": f"form-{places[-1].first_id}",
+                "counter": count(places[-1].first_id),
+            }
+        form = deform.form.Form(schema, buttons=self.buttons, **options)
         if initial_data:
             form.set_appstruct(appstruct)
         self.include_resources(request, form)

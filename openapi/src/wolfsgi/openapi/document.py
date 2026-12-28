@@ -10,7 +10,7 @@ from inspect import Parameter, getdoc, unwrap
 from autorouting import RouteGroup, Router
 from pydantic import TypeAdapter
 from pydantic_core import to_jsonable_python
-from wolfsgi.core.decorators import find_answer
+from wolfsgi.core.decorators import responds
 from wolfsgi.openapi.inputs import Input
 
 
@@ -68,7 +68,7 @@ class Operation:
         is_hidden = self.members.pop("hidden", False)
         self.responses = self.members.pop("responses", {})
         self.status, self.type, self.content_type = None, None, None
-        if answer := find_answer(component):
+        if answer := responds.find(component):
             self.status = int(answer.status)
             if answer.format is not None:
                 self.type = getattr(answer.format, "type", None)

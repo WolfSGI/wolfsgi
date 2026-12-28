@@ -309,6 +309,63 @@ requirements={"pages": greater_than(100)}
 requirements={"customer": has_entries(country="BE")}
 ```
 
+#### With simple functions
+
+`When` makes a requirement of some functions, that receive the request and tell
+whether they accept it. They all have to:
+
+```python
+from wolfsgi.core.when import When
+
+
+@dataclass(frozen=True)
+class enabled:
+    name: str
+
+    def __call__(self, request):
+        return self.name in request.query.getlist("enabled")
+
+
+def is_french(request):
+    return request.query.get("lang") == "fr"
+
+
+beta = When(enabled("beta"), is_french, error=HTTPError(403))
+
+
+@routes.register("/beta", requirements={"request": beta})
+def show_beta(request):
+    return Response.html("<p>Bonjour</p>")
+
+
+client.get("/beta?enabled=beta&lang=fr", status=200)
+client.get("/beta?enabled=beta", status=403)
+```
+
+- **A condition with a parameter is a frozen dataclass**, like `enabled`: two
+  `enabled("beta")` are then equal, and two identical routes are refused, as
+  told below. A function made by another one is never equal to the next.
+- Without `error`, this is a 404.
+- It is also a condition for a slot or an action: `conditions=(beta,)`. The
+  link and its view then have the same rule.
+- **It can ask for services**, with [`@ondemand`](services.md#services-on-demand).
+  They are only created if the condition is checked:
+
+  ```py
+  @ondemand
+  def is_owner(user: User):
+      return user is not None and not user.couser
+
+
+  cousers = When(enabled("cousers"), is_owner)
+  ```
+
+  Without authentication, there is no `User` service: this is an error. With it,
+  an anonymous user is `None`.
+- It is not `async`: with `wolfsgi.asgi`, it can't wait for a service.
+- What depends on the object belongs to the `pipeline` of the view, or to
+  `Extra`.
+
 #### Which view is used
 
 The views of a path are tried by priority, then from the one with the most

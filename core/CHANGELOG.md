@@ -89,6 +89,11 @@ too.
 - `@responds` writes what a view returns in a format: JSON, CSV, a body that is
   already written, or a format of the application. See
   [the formats](docs/formats.md).
+- `When`, in `wolfsgi.core.when`: a requirement made of functions that receive
+  the request. It is a condition for the slots and the actions too.
+- `responds` is a class: `responds.find(view)` gives the one of a view, with its
+  format and its status, and `responds.raw(view, request)` calls this view without
+  making a response. See [the formats](docs/formats.md#api).
 - `request.params` and `request.extra`: the dicts that `request.get(Params)`,
   `request.get(Extra)` and `@ondemand` give. They are not services created at
   each request anymore, unless something asks for them. An error handler can
