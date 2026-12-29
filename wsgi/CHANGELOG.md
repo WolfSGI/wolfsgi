@@ -103,7 +103,8 @@ the resolvers and the parsers are in
   each restart.
 - `app.errors` has the answers of an application to the errors, by type:
   `@app.errors.register(IntegrityError)`, or by status:
-  `@app.errors.register(404)`. A handler receives the request and
+  `@app.errors.register(404)`, or by family of statuses:
+  `@app.errors.register("4**")` or `"41*"`. A handler receives the request and
   the error, once the services are closed. Without any, nothing changes: the
   errors are described in plain text. See
   [the errors](docs/nodes.md#the-errors).

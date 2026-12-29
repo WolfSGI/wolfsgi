@@ -4,7 +4,7 @@ import pytest
 import threading
 from contextlib import asynccontextmanager
 from kettu.cors import CORSPolicy
-from kettu.exceptions import HTTPError, ParsingException
+from kettu.exceptions import ContentTooLarge, HTTPError, ParsingException
 from prejudice import ConstraintError, HTTPConstraintError, constrained
 from wolfsgi.core.container import Phase, closing
 from wolfsgi.core import response as wolf_response
@@ -150,6 +150,20 @@ def test_handler_of_a_status():
     assert get(app).status_code == 418
     assert get(app, "/unknown").status_code == 410
     assert announced == []
+
+
+def test_handler_of_a_family():
+    app, announced = failing(ParsingException("Malformed."))
+    app.errors.register("4**")(answer(418))
+    app.errors.register("41*")(answer(410))
+    assert get(app).status_code == 418
+    assert get(app, "/unknown").status_code == 418
+    app, announced = failing(ContentTooLarge("No."), errors=app.errors)
+    assert get(app).status_code == 410
+    assert announced == []
+    app, announced = failing(RuntimeError())
+    app.errors.register("5**")(answer(503))
+    assert get(app).status_code == 503 and len(announced) == 1
 
 
 @pytest.mark.parametrize("in_pipeline", (False, True))

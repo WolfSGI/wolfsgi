@@ -280,6 +280,7 @@ async def not_found(request, error):
 ```
 
 - An `async def` handler runs in the loop, a `def` one in a thread.
+- `"41*"` and `"4**"` are for [a family of statuses](../wsgi/docs/nodes.md#a-family-of-statuses).
 - **`Response` comes from `wolfsgi.asgi`**: its `error` differs from the one of
   `wolfsgi.wsgi`, which gives a plain text. The arguments that have a name, as
   `path` here, are added to the JSON. Override it, in the `response_cls` of the
@@ -289,7 +290,7 @@ async def not_found(request, error):
   refused SQL commit. To keep the transaction, the view has to catch the error.
 - An error that has a handler is expected: it is logged as `debug`, and
   `on_error` is not sent. The other ones are a 500, logged as `critical`. A
-  handler of `Exception`, or of 500, replaces the answer, and changes nothing
+  handler of `Exception`, of 500 or of `"5**"`, replaces the answer, and changes nothing
   else.
 - If a handler fails, no other one is tried: the answer is the default 500.
 - A service that fails while it is closed is always logged as `critical`, even

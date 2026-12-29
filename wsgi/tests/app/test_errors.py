@@ -25,6 +25,14 @@ class Gone(HTTPError):
     pass
 
 
+class Unlisted(HTTPError):
+    """Its status is not one of `HTTPStatus`."""
+
+    def __init__(self, status):
+        super().__init__(500)
+        self.status = status
+
+
 def failing(error, cls=Application, **options):
     """An application whose view raises an error, and those it announces."""
     app = cls(resolver=RouteResolver(), **options)
@@ -208,6 +216,21 @@ def test_handler_of_http_error():
     (ParsingException(), (Exception, 500), None),
     (KeyError(), (Exception, 500), None),
     (HTTPError(500), (Exception, 500), 500),
+    # The families of statuses, whatever the order of the registration.
+    (HTTPError(418), (HTTPError, "4**", "41*", 418), 418),
+    (HTTPError(418), (HTTPError, "4**", "41*"), "41*"),
+    (HTTPError(418), ("41*", "4**", HTTPError), "41*"),
+    (HTTPError(404), (HTTPError, "4**", "41*"), "4**"),
+    (HTTPError(503), (HTTPError, "4**"), HTTPError),
+    (Gone(410), ("41*", Gone), Gone),
+    (HTTPConstraintError("", 409), ("4**", HTTPConstraintError), "4**"),
+    (ParsingException(), ("4**", ValueError), "4**"),
+    (ParsingException(), ("4**", ParsingException), ParsingException),
+    (ContentTooLarge(""), ("41*", "40*"), "41*"),
+    # A status that HTTP doesn't know.
+    (Unlisted(520), ("5**", "52*"), "52*"),
+    (Unlisted(530), ("5**", "52*"), "5**"),
+    (KeyError(), ("5**", "50*"), None),
 ))
 def test_find(error, registered, expected):
     handlers = ErrorHandlers()
@@ -260,6 +283,29 @@ def test_handler_of_500():
     assert get(app).status_int == 503
     assert announced == [error]
     assert get(app, "/unknown").status_int == 404
+
+
+@pytest.mark.parametrize("family", ("50*", "5**"))
+def test_family_of_500(family):
+    """Those that nobody expected too: before `Exception`, after 500."""
+    error = RuntimeError()
+    app, announced = failing(error)
+    app.errors.register(Exception)(answer(502))
+    app.errors.register(family)(answer(503))
+    assert get(app).status_int == 503
+    app.errors.register(500)(answer(504))
+    assert get(app).status_int == 504
+    assert announced == [error, error]
+
+
+def test_merged_families():
+    """The closest family prevails, then `mine`."""
+    common = ErrorHandlers({"40*": answer(422), "4**": answer(410)})
+    mine = ErrorHandlers({"4**": answer(418)})
+    app, _ = failing(HTTPError(403), errors=common | mine)
+    assert get(app).status_int == 422
+    app, _ = failing(HTTPError(429), errors=common | mine)
+    assert get(app).status_int == 418
 
 
 def test_merged_statuses():

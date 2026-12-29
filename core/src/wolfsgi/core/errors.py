@@ -11,6 +11,10 @@ plain text. An application has its own answers, by type of error or by status::
     def not_found(request, error):
         return Response.html(NOT_FOUND, status=404)
 
+    @app.errors.register("4**")
+    def refused(request, error):
+        return Response.html(REFUSED, status=getattr(error, "status", 400))
+
 They are called once the services of the request are closed: the SQL session
 is already rolled back. This is why they are also given the errors of the
 services that fail while closing, such as a refused SQL commit.
@@ -44,15 +48,28 @@ class ErrorHandlers(TypedValue[Exception, Handler]):
 
     A status is for all the errors that lead to it: 400 has the `HTTPError` and
     the `HTTPConstraintError` of this status, and the `ParsingException`.
+    A family of statuses is a text, where a star is a digit: "41*" or "4**".
 
     `common | mine` has the handlers of both: `mine` comes first.
     """
 
-    def register(self, error: type[Exception] | HTTPCode):
+    def register(self, error: type[Exception] | HTTPCode | str):
         def add(handler: Handler) -> Handler:
             self[error] = handler
             return handler
         return add
+
+    def for_status(self, status: HTTPCode) -> Handler | None:
+        """The handler of a status, or of its closest family.
+
+        For a 418: 418, then "41*", then "4**".
+        """
+        code = str(int(status))
+        return (
+            self.get(status)
+            or self.get(f"{code[:2]}*")
+            or self.get(f"{code[0]}**")
+        )
 
     def find(self, error: Exception) -> Handler | None:
         """The handler of the closest type, from the error to its parents.
@@ -65,21 +82,22 @@ class ErrorHandlers(TypedValue[Exception, Handler]):
         for error_type in type(error).__mro__:
             if error_type is Exception:
                 break
-            if error_type in WITH_STATUS and error.status in self:
-                return self[error.status]
+            if error_type in WITH_STATUS and (
+                    handler := self.for_status(error.status)):
+                return handler
             if error_type in self:
                 return self[error_type]
             if status is None and error_type in STATUSES:
                 # Only the closest one: a 413 is not a 400.
                 status = STATUSES[error_type]
-                if status in self:
-                    return self[status]
+                if handler := self.for_status(status):
+                    return handler
         return None
 
     @property
     def unexpected(self) -> Handler | None:
         """What answers to the errors that nobody expected."""
-        return self.get(500) or self.get(Exception)
+        return self.for_status(500) or self.get(Exception)
 
 
 # The expected errors of any node. The handlers of an application prevail.

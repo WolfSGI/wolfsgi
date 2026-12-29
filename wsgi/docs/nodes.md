@@ -136,8 +136,12 @@ assert client.get("/shop/bye", status=404).text == "<h1>Nothing here</h1>"
   `HTTPError(400)`, the `HTTPConstraintError` of this status and the
   `ParsingException`, 413 has the `ContentTooLarge`.
   The error is then not always a `HTTPError`, with its `body` and its `headers`.
-- A status comes before `HTTPError`, which is for all the statuses without a
-  handler: a 405, a 415... A type that is more precise, like `ParsingException`
+- **A family of statuses is a text, where a star is a digit**: `"41*"`, or `"4**"`.
+  For a 418, the handler of 418 is used, else that of `"41*"`, else that of
+  `"4**"`, whatever the order of their registration.
+  [An example](#a-family-of-statuses) is below.
+- A status, or its family, comes before `HTTPError`, which is for all the statuses
+  without a handler: a 405, a 415... A type that is more precise, like `ParsingException`
   or your own subclass of `HTTPError`, comes before the status.
 - **It is called once the services are closed**: the SQL session is already
   rolled back, and `request.get` can't be used. It is also given the error of a
@@ -155,6 +159,37 @@ assert client.get("/shop/bye", status=404).text == "<h1>Nothing here</h1>"
   the handlers of both, and `mine` comes first.
 - They are those of a single application: neither its sinks nor the `Mapping`
   around it use them.
+
+#### A family of statuses
+
+```python
+museum = Application()
+
+
+@museum.errors.register(404)
+def lost(request, error):
+    return Response.html("<h1>There is no such room</h1>", status=404)
+
+
+@museum.errors.register("4**")
+def refused(request, error):
+    status = getattr(error, "status", 400)
+    return Response.html("<h1>This is not possible</h1>", status=status)
+
+
+@museum.resolver.router.register("/vault")
+def vault(request):
+    raise HTTPError(403)
+
+
+visitor = TestApp(museum)
+assert visitor.get("/unknown", status=404).text == "<h1>There is no such room</h1>"
+assert visitor.get("/vault", status=403).text == "<h1>This is not possible</h1>"
+assert visitor.post("/vault", status=405).text == "<h1>This is not possible</h1>"
+```
+
+**A `ParsingException` and a `ContentTooLarge` have no `status`**: this is why the
+handler gives 400 by default. Register 413 apart to keep this status.
 
 #### The constraints of a view
 
@@ -243,8 +278,8 @@ What the view had changed in the HTTP session is not there: it was not saved.
 
 #### The unexpected errors
 
-A handler of `Exception`, or of 500, replaces the 500. If there are both, that of
-500 is used. It changes nothing else: the error is still logged as `critical`,
+A handler of `Exception`, of 500, or of its families `"50*"` and `"5**"`, replaces the
+500. The closest to 500 is used, and `Exception` comes last. It changes nothing else: the error is still logged as `critical`,
 `on_error` is sent, and a 404 keeps its answer.
 
 **It should depend on nothing**: neither the services, the layout nor a
@@ -384,7 +419,7 @@ client.get("/about", headers={"Host": "example.org"}, status=404)
 - `resolve(environ)`: the response of a request, or the sink that will answer.
 - `errors`: the `ErrorHandlers` of the application.
 - `handle_exception(exc_info, environ)`: log an unexpected error, send
-  `on_error`, and return a 500. A handler of `Exception`, or of 500,
+  `on_error`, and return a 500. A handler of `Exception`, or of 500 and its families,
   replaces this 500, but not a `None`.
 
 An application is only equal to itself, and can be the key of a dict.
@@ -402,9 +437,13 @@ An application is only equal to itself, and can be the key of a dict.
 - `ErrorHandlers`: a dict of handlers, by type of error or by status. A handler
   receives the request and the error, and returns a `Response`, or any WSGI
   application.
-- `ErrorHandlers.register(error)`: a decorator. It takes a type or a status.
+- `ErrorHandlers.register(error)`: a decorator. It takes a type, a status, or a
+  family of statuses like `"4**"`.
+- `ErrorHandlers.for_status(status)`: the handler of a status, or of its closest
+  family, or `None`.
 - `ErrorHandlers.find(error)`: the handler of an expected error, or `None`.
-- `ErrorHandlers.unexpected`: the handler of 500 or of `Exception`, or `None`.
+- `ErrorHandlers.unexpected`: the handler of 500, of its families or of
+  `Exception`, or `None`.
 - `DEFAULTS`: the handlers of any node. Those of an application come first.
 - `ERROR_HEADERS`: a key of the environ. Its value is a list of pairs: the
   headers to add to the errors that become a response. `CORS` uses it.

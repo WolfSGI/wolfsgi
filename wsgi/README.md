@@ -100,7 +100,7 @@ saved, when, and what a failure cancels are described in
 ## Answering to the errors
 
 The errors are described in plain text, unless the application has its own
-answer, for a status or for a type of error:
+answer, for a status, for a family of them like `"4**"`, or for a type of error:
 
 ```python
 class OutOfStock(Exception):
