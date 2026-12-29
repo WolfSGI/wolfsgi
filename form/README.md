@@ -42,6 +42,55 @@ app.resolver.router.register("/login")(Login)
 The form is displayed in the layout of the `UI`. Each `trigger` is a button. A
 form that is not valid is displayed again, with its errors.
 
+`get_appstruct` gives the values displayed at first, as they are: they can be incomplete.
+Those of `get_initial_data` are checked by the schema.
+
+## The buttons
+
+```python
+from prejudice.errors import ConstraintError
+
+
+def is_admin(request, view, context):
+    if "admin" not in request.query:
+        raise ConstraintError("Only for the administrators.")
+
+
+class Edit(Login):
+
+    @trigger(
+        name="delete", title="Delete", order=1,
+        css="btn btn-danger", conditions=(is_admin,))
+    def delete(self, request, data, *, context=None):
+        ...  # Delete it.
+        return Response.redirect("/")
+```
+
+- `css` has the classes of the button.
+- The `conditions` are those of a slot: they receive the request, the `view` and the
+  `context`. **If one of them refuses, the button is not displayed, and its action is a
+  400.**
+
+## A form inside a page
+
+`render_form` displays the form, at first as well as with its errors. Replace it to put
+the form in a template, with something else:
+
+```python
+from wolfsgi.wsgi.rendering import renderer
+
+
+class Search(Login):
+
+    @renderer(template="search", layout_name=None)
+    def render_form(self, request, form, *, context=None):
+        return {"form": form.render(), "results": [...]}
+```
+
+The layout is added after it: that is why `layout_name` is `None`.
+
+## Several forms, and their protection
+
 To have several forms in a page, or a page for each, register them in a
 `ComposedPage`: see
 [the rendering](../wsgi/docs/rendering.md#pages-made-of-other-views). Nothing changes

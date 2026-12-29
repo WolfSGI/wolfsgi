@@ -15,5 +15,10 @@ The first version, for those who used `wolf_form`.
   [the rendering](../wsgi/docs/rendering.md#pages-made-of-other-views).
 - `Wizard`: a form in several steps, with a validation of all of them at the end. See
   [the documentation](README.md#a-form-in-several-steps).
+- A `trigger` has a `css`, and `conditions`: if one refuses, there is no button, and its
+  action is a 400. See [the documentation](README.md#the-buttons).
+- `render_form` displays the form, at first or with its errors: replace it to put the form
+  in a template. See [the documentation](README.md#a-form-inside-a-page).
+- `get_appstruct` gives the first values as they are, even incomplete.
 - `TOTPCSRF` protects the forms with a CSRF token, tied to the HTTP session. It is
   checked before any action.

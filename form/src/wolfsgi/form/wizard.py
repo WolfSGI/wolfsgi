@@ -161,10 +161,11 @@ class Wizard(Form):
             hidden.add("previous")
         form.buttons = [
             button for button in form.buttons if button.name not in hidden]
-        data = self.get_data(request, context=context)
-        if step.name in data:
-            form.set_appstruct(data[step.name])
         return form
+
+    def get_appstruct(self, request, *, context=None) -> Mapping:
+        step = self.get_step(request, context=context)
+        return self.get_data(request, context=context).get(step.name, {})
 
     # The browsers use the first button for the Enter key.
 
@@ -257,7 +258,9 @@ class Wizard(Form):
             for name, message in error.errors.items():
                 field = form[name]
                 field.error = colander.Invalid(field.schema, message)
-            return self.display(request, form.render(), context)
+            return self.display(
+                request, self.render_form(request, form, context=context),
+                context)
 
     def display(self, request, content, context) -> str | ResponseProtocol:
         if not isinstance(content, str):

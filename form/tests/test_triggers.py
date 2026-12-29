@@ -19,6 +19,8 @@ def test_triggers_natural_order():
         (
             {
                 'name': 'something',
+                'css': '',
+                'conditions': (),
                 'order': 0,
                 'title': 'This is really somthing !',
             },
@@ -27,6 +29,8 @@ def test_triggers_natural_order():
         (
             {
                 'name': 'whatever',
+                'css': '',
+                'conditions': (),
                 'order': 0,
                 'title': 'This is really a whatever',
             },
@@ -60,6 +64,8 @@ def test_triggers_forced_order():
         (
             {
                 'name': 'whatever',
+                'css': '',
+                'conditions': (),
                 'order': 1,
                 'title': 'This is really a whatever',
             },
@@ -69,6 +75,8 @@ def test_triggers_forced_order():
 
             {
                 'name': 'something',
+                'css': '',
+                'conditions': (),
                 'order': 2,
                 'title': 'This is really somthing !',
             },
@@ -77,6 +85,8 @@ def test_triggers_forced_order():
         (
             {
                 'name': 'alpha',
+                'css': '',
+                'conditions': (),
                 'order': 3,
                 'title': 'And omega ?',
             },
