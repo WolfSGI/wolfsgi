@@ -1,5 +1,6 @@
 import pytest
 from contextlib import contextmanager
+from http import HTTPStatus
 from http_session import Session
 from kettu.cors import CORSPolicy
 from kettu.exceptions import ContentTooLarge, HTTPError, ParsingException
@@ -239,6 +240,44 @@ def test_find(error, registered, expected):
     assert handlers.find(error) == expected
 
 
+@pytest.mark.parametrize("status", (404, "404", HTTPStatus.NOT_FOUND))
+def test_statuses_are_apart(status):
+    handlers = ErrorHandlers()
+    handlers.register(KeyError)("type")
+    handlers.register(status)("status")
+    assert handlers.types == {KeyError: "type"}
+    assert handlers.statuses == {"404": "status"}
+    assert handlers.for_status(404) == "status"
+    assert handlers.for_status(HTTPStatus.NOT_FOUND) == "status"
+
+
+def test_contains():
+    """What is registered, and not all that it answers to."""
+    handlers = ErrorHandlers({LookupError: 1}, {"404": 1, "5**": 1})
+    for key in (LookupError, 404, "404", HTTPStatus.NOT_FOUND, "5**"):
+        assert key in handlers
+    for key in (KeyError, Exception, 500, "50*", "4**"):
+        assert key not in handlers
+
+
+def test_merge():
+    common = ErrorHandlers({KeyError: 1}, {"404": 1, "4**": 1})
+    mine = ErrorHandlers({OSError: 2}, {"404": 2})
+    merged = common | mine
+    assert merged.types == {KeyError: 1, OSError: 2}
+    assert merged.statuses == {"404": 2, "4**": 1}
+    # The merged ones are left as they were.
+    assert common.types == {KeyError: 1}
+    assert common.statuses == {"404": 1, "4**": 1}
+    same = common
+    common |= mine
+    assert common is same
+    assert common.types == merged.types
+    assert common.statuses == merged.statuses
+    with pytest.raises(TypeError):
+        common | {KeyError: 3}
+
+
 @pytest.mark.parametrize("error, status", (
     (HTTPError(400), 422), (ParsingException(), 422), (HTTPError(404), 404),
     (HTTPConstraintError(""), 422), (HTTPConstraintError("", 404), 404)))
@@ -300,8 +339,9 @@ def test_family_of_500(family):
 
 def test_merged_families():
     """The closest family prevails, then `mine`."""
-    common = ErrorHandlers({"40*": answer(422), "4**": answer(410)})
-    mine = ErrorHandlers({"4**": answer(418)})
+    common = ErrorHandlers(
+        statuses={"40*": answer(422), "4**": answer(410)})
+    mine = ErrorHandlers(statuses={"4**": answer(418)})
     app, _ = failing(HTTPError(403), errors=common | mine)
     assert get(app).status_int == 422
     app, _ = failing(HTTPError(429), errors=common | mine)
@@ -309,8 +349,8 @@ def test_merged_families():
 
 
 def test_merged_statuses():
-    common = ErrorHandlers({400: answer(422), KeyError: answer(404)})
-    mine = ErrorHandlers({400: answer(418)})
+    common = ErrorHandlers({KeyError: answer(404)}, {"400": answer(422)})
+    mine = ErrorHandlers(statuses={"400": answer(418)})
     app, _ = failing(HTTPError(400), errors=common | mine)
     assert get(app).status_int == 418
 

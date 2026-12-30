@@ -19,7 +19,7 @@ They are called once the services of the request are closed: the SQL session
 is already rolled back. This is why they are also given the errors of the
 services that fail while closing, such as a refused SQL commit.
 """
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from kettu.exceptions import ContentTooLarge, HTTPError, ParsingException
 from kettu.types import HTTPCode
 from prejudice.errors import HTTPConstraintError
@@ -43,19 +43,56 @@ STATUSES = {ParsingException: 400, ContentTooLarge: 413}
 WITH_STATUS = (HTTPError, HTTPConstraintError)
 
 
-class ErrorHandlers(TypedValue[Exception, Handler]):
-    """Some handlers, by type of error or by status.
+class ErrorHandlers:
+    """Some handlers, by type of error in `types`, by status in `statuses`.
 
+    The keys of `statuses` are texts: "404", or a family as below.
     A status is for all the errors that lead to it: 400 has the `HTTPError` and
     the `HTTPConstraintError` of this status, and the `ParsingException`.
     A family of statuses is a text, where a star is a digit: "41*" or "4**".
 
     `common | mine` has the handlers of both: `mine` comes first.
     """
+    types: TypedValue[Exception, Handler]
+    statuses: dict[str, Handler]
 
-    def register(self, error: type[Exception] | HTTPCode | str):
+    def __init__(
+            self,
+            types: Mapping[type[Exception], Handler] | None = None,
+            statuses: Mapping[str, Handler] | None = None
+    ):
+        self.types = TypedValue(types or {})
+        self.statuses = dict(statuses or {})
+
+    def __contains__(self, error: type[Exception] | HTTPCode | str) -> bool:
+        """If this very type, status or family is registered.
+
+        `find` also follows the inheritance and the families.
+        """
+        if isinstance(error, type):
+            return error in self.types
+        return str(error) in self.statuses
+
+    def __or__(self, other: "ErrorHandlers") -> "ErrorHandlers":
+        if not isinstance(other, ErrorHandlers):
+            return NotImplemented
+        return self.__class__(
+            self.types | other.types, self.statuses | other.statuses)
+
+    def __ior__(self, other: "ErrorHandlers") -> "ErrorHandlers":
+        if not isinstance(other, ErrorHandlers):
+            return NotImplemented
+        self.types |= other.types
+        self.statuses |= other.statuses
+        return self
+
+    def register(self, error: type[Exception] | HTTPCode | str | int):
+        """For a type of error, a status or a family of statuses."""
         def add(handler: Handler) -> Handler:
-            self[error] = handler
+            if isinstance(error, type):
+                self.types[error] = handler
+            else:
+                self.statuses[str(error)] = handler
             return handler
         return add
 
@@ -64,11 +101,11 @@ class ErrorHandlers(TypedValue[Exception, Handler]):
 
         For a 418: 418, then "41*", then "4**".
         """
-        code = str(int(status))
+        code = str(status)
         return (
-            self.get(status)
-            or self.get(f"{code[:2]}*")
-            or self.get(f"{code[0]}**")
+            self.statuses.get(code)
+            or self.statuses.get(f"{code[:2]}*")
+            or self.statuses.get(f"{code[0]}**")
         )
 
     def find(self, error: Exception) -> Handler | None:
@@ -85,8 +122,8 @@ class ErrorHandlers(TypedValue[Exception, Handler]):
             if error_type in WITH_STATUS and (
                     handler := self.for_status(error.status)):
                 return handler
-            if error_type in self:
-                return self[error_type]
+            if error_type in self.types:
+                return self.types[error_type]
             if status is None and error_type in STATUSES:
                 # Only the closest one: a 413 is not a 400.
                 status = STATUSES[error_type]
@@ -97,7 +134,7 @@ class ErrorHandlers(TypedValue[Exception, Handler]):
     @property
     def unexpected(self) -> Handler | None:
         """What answers to the errors that nobody expected."""
-        return self.for_status(500) or self.get(Exception)
+        return self.for_status(500) or self.types.get(Exception)
 
 
 # The expected errors of any node. The handlers of an application prevail.

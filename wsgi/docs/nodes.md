@@ -158,8 +158,15 @@ assert client.get("/shop/bye", status=404).text == "<h1>Nothing here</h1>"
   always an answer, but not always a nice page.
 - The headers of a `HTTPError` are yours to keep: `Allow` for a 405,
   `WWW-Authenticate` for a 401. They are in `error.headers`.
-- `app.errors` is a `TypedValue` of signature_registries: `common | mine` has
-  the handlers of both, and `mine` comes first.
+- `app.errors` is an `ErrorHandlers`. The handlers of the types are in
+  `app.errors.types`, a `TypedValue` of signature_registries. Those of the
+  statuses are in `app.errors.statuses`, a dict whose keys are texts: `"404"`,
+  `"41*"`.
+- `404 in app.errors` tells if this very status is registered, and
+  `OutOfStock in app.errors` this very type: neither the families nor the
+  parents are looked at.
+- `common | mine` has the handlers of both `ErrorHandlers`, and `mine` comes
+  first.
 - They are those of a single application: neither its sinks nor the `Mapping`
   around it use them.
 

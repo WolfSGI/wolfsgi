@@ -109,8 +109,10 @@ the resolvers and the parsers are in
   `@app.errors.register(IntegrityError)`, or by status:
   `@app.errors.register(404)`, or by family of statuses:
   `@app.errors.register("4**")` or `"41*"`. A handler receives the request and
-  the error, once the services are closed. Without any, nothing changes: the
-  errors are described in plain text. See
+  the error, once the services are closed. The types are in
+  `app.errors.types`, the statuses in `app.errors.statuses`, and
+  `404 in app.errors` tells if one is registered. Without any, nothing changes:
+  the errors are described in plain text. See
   [the errors](docs/nodes.md#the-errors).
 - `Response.error(409, "It already exists.")` describes an error in plain text,
   and `Response.from_httperror(error)` a `HTTPError`. The errors of an
