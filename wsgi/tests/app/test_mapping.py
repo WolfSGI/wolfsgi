@@ -186,6 +186,9 @@ def test_nested_mapping():
     ("/backend//a/./b/", "/backend", "/a/b"),
     ("/backend/../a", "/backend", "/../a"),
     ("/./backend/", "/backend", "/"),
+    ("//backend/a", "/backend", "/a"),
+    # As the server gives it: "/café" in UTF-8, read as latin-1.
+    ("//backend/caf\xc3\xa9", "/backend", "/caf\xc3\xa9"),
 ))
 def test_mapping_environ(path, script_name, path_info):
     environ = {'SCRIPT_NAME': '/root', 'PATH_INFO': path}
@@ -193,6 +196,23 @@ def test_mapping_environ(path, script_name, path_info):
     assert node.resolve(environ) is basic_app
     assert environ == {
         'SCRIPT_NAME': f"/root{script_name}", 'PATH_INFO': path_info}
+
+
+@pytest.mark.parametrize("path", (
+    "/a/private/x", "//a/private/x", "/./a/private/x",
+    "/a//private/x", "/a/./private/x"))
+@pytest.mark.parametrize("nested", (True, False))
+def test_mount_is_not_avoided(path, nested):
+    """The others would see "/a/private/x" in `request.path`."""
+    if nested:
+        inner = Mapping({"/": other_app, "/private": basic_app})
+        node = Mapping({"/": other_app, "/a": inner})
+    else:
+        node = Mapping({
+            "/": other_app, "/a": other_app, "/a/private": basic_app})
+    environ = {'SCRIPT_NAME': '', 'PATH_INFO': path}
+    assert list(node(environ, lambda *args: None)) == [b'Hello World!\n']
+    assert environ == {'SCRIPT_NAME': '/a/private', 'PATH_INFO': '/x'}
 
 
 @pytest.mark.parametrize("environ", (

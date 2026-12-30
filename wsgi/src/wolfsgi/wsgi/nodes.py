@@ -2,9 +2,9 @@ import sys
 import structlog
 from abc import ABC, abstractmethod
 from kettu.exceptions import HTTPError
+from kettu.headers import parse_wsgi_path
 from wolfsgi.core.errors import DEFAULTS, ERROR_HEADERS
 from wolfsgi.core.mounts import BaseMapping
-from wolfsgi.core.utils import normalize
 from wolfsgi.wsgi.request import Request
 from wolfsgi.wsgi.response import Response
 from wolfsgi.wsgi.types import (
@@ -68,7 +68,10 @@ class Mapping(Node, BaseMapping[WSGICallable]):
     def find(self, environ: WSGIEnviron) -> WSGICallable | None:
         """The script of a path, if any. The environ is adapted to it."""
         # The server can omit the empty variables: see the PEP 3333.
-        path = normalize(environ.get("PATH_INFO") or "/")
+        # Normalized as `request.path`: the application under "/" would see
+        # "/admin" in "//admin", if it was not found here.
+        path = parse_wsgi_path(environ.get("PATH_INFO") or "/")
+        path = path.encode("utf-8").decode("latin-1")
         current = path
         while (script := self.data.get(current)) is None:
             if current == "/":

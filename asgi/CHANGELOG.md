@@ -10,3 +10,7 @@ It includes the server-sent events, with `EventStream` and `sse` in
 
 `HTTPSession` uses the `AsyncSession` of `http_session` 0.7: when a client leaves
 while a renewed HTTP session is saved, the previous one is deleted anyway.
+
+`Mapping` and the sinks find the application of `//admin/x` and `/./admin/x`
+under `/admin`. They used to give them to the application under `/`, or to the
+one that has the sinks, that saw `/admin/x`.

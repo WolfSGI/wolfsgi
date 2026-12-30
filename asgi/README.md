@@ -339,6 +339,8 @@ app.sinks["/v1"] = Mapping({"/blog": blog, "/wiki": wiki})
   `/shopping`.
 - **The path is the one of the ASGI norm**: for `/shop/cart`, the mounted
   application receives the whole path, and `/shop` as its `root_path`.
+- `//shop/cart` and `/./shop/cart` are under `/shop` too: the application
+  receives `/shop/cart`.
 - **The lifespan of the server is given to them.** They are started after
   `on_init`, in their order, and stopped in the reverse order, before the
   services are closed. An application under several paths is started once.

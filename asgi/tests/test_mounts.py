@@ -55,6 +55,10 @@ class Recorder:
     ("/m/a", "/site", ("/site/m/a", "/site/m")),
     ("/site/m/a", "/site", ("/site/m/a", "/site/m")),
     ("/m/é", "", ("/m/é", "/m")),
+    # The path is only normalized when the mount is not at its start.
+    ("//m/a/", "", ("/m/a", "/m")),
+    ("/./m/é", "", ("/m/é", "/m")),
+    ("//m/a", "/site", ("/site/m/a", "/site/m")),
 ))
 def test_mounted_path(path, root_path, expected):
     mounted = Recorder()
@@ -76,6 +80,23 @@ def test_longest_mount():
     ):
         call(mapping, scope(path))
         assert app.last("path", "root_path") == (path, root_path)
+
+
+@pytest.mark.parametrize("path", (
+    "/a/private/x", "//a/private/x", "/./a/private/x",
+    "/a//private/x", "/a/./private/x"))
+@pytest.mark.parametrize("nested", (True, False))
+def test_mount_is_not_avoided(path, nested):
+    """The others would see "/a/private/x" in `request.path`."""
+    other, private = Recorder(), Recorder()
+    if nested:
+        inner = Mapping({"/": other, "/private": private})
+        mapping = Mapping({"/": other, "/a": inner})
+    else:
+        mapping = Mapping({"/": other, "/a": other, "/a/private": private})
+    call(mapping, scope(path))
+    assert other.scopes == []
+    assert private.last("path", "root_path") == ("/a/private/x", "/a/private")
 
 
 def test_unknown_mount():

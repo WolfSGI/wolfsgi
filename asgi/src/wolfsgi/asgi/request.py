@@ -31,6 +31,11 @@ def split_root(scope: Scope) -> tuple[str, str]:
     return root, path
 
 
+def normalize_path(path: str) -> str:
+    """The path as kettu normalizes it, which expects it from a WSGI server."""
+    return parse_wsgi_path(path.encode().decode("latin-1"))
+
+
 class Headers(RequestHeaders):
 
     __slots__ = ("merged",)
@@ -151,8 +156,7 @@ class Request(BaseRequest):
     @immutable_cached_property
     def path(self) -> str:
         _, path = split_root(self.environ)
-        # Already decoded. kettu only normalizes a path it decodes itself.
-        return parse_wsgi_path(path.encode().decode("latin-1"))
+        return normalize_path(path)
 
     @immutable_cached_property
     def root_path(self) -> str:

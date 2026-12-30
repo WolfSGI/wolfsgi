@@ -1,7 +1,7 @@
 """Several applications in one, each one under its own path."""
 from wolfsgi.core.mounts import BaseMapping
 from wolfsgi.asgi.lifespan import Lifespan, serve_lifespan
-from wolfsgi.asgi.request import Request, split_root
+from wolfsgi.asgi.request import Request, normalize_path, split_root
 from wolfsgi.asgi.response import Response
 from wolfsgi.asgi.types import ASGICallable, Receive, Scope, Send
 from wolfsgi.asgi.websocket import send_answer
@@ -28,17 +28,23 @@ class Mapping(BaseMapping[ASGICallable]):
     def find(self, scope: Scope) -> tuple[ASGICallable, Scope] | None:
         """The application of a path, if any, and the scope to give to it."""
         root, path = split_root(scope)
+        # The application under "/" would see "/admin" in "//admin", if it was
+        # not found here.
+        normalized = normalize_path(path)
         found = [
             mount for mount in self.data
-            if mount == "/" or path == mount or path.startswith(f"{mount}/")]
+            if mount == "/" or f"{normalized}/".startswith(f"{mount}/")]
         if not found:
             return None
         mount = max(found, key=len)
         app = self.data[mount]
+        prefix = mount.removesuffix("/")
+        if not path.startswith(prefix):
+            path = normalized
         scope = {
             **scope,
             "path": root + path,
-            "root_path": root + mount.removesuffix("/")}
+            "root_path": root + prefix}
         if (lifespan := self.lifespans.get(id(app))) is not None:
             scope["state"] = lifespan.state.copy()
         return app, scope

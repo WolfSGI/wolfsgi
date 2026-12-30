@@ -80,6 +80,9 @@ a name is always whole: `/shop` doesn't match `/shopping`. An unknown path is a
 from `PATH_INFO` to `SCRIPT_NAME`, as WSGI expects: the URLs of the inner
 application are right without telling it where it is.
 
+The path is first normalized as `request.path` is: `//admin/x` and `/./admin/x`
+are under `/admin` too. A path that is not valid UTF-8 is a 400.
+
 Each application keeps its own services, middlewares and events. To wrap them
 all, use a [WSGI middleware](middlewares.md#the-wsgi-middlewares).
 

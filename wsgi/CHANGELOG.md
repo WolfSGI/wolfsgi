@@ -91,6 +91,10 @@ the resolvers and the parsers are in
   `None`, and it still is.
 - In a `Mapping`, an application under `/` is found for a path that starts with
   two slashes, like `//page`. It was a 404.
+- A `Mapping` normalizes the path as `request.path` does: `//admin/x` is under
+  `/admin`. It used to be given to the application under `/`, or to the one that
+  has the sinks, that saw `/admin/x`. A path that is not valid UTF-8 is a 400,
+  even for an application of another framework.
 
 ### New features
 
