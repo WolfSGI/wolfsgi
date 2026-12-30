@@ -202,35 +202,6 @@ assert client.get("/people/1").json == (
 The host of these URLs is the one that the client sent: in production, list
 those you accept with [`TrustedHosts`](middlewares.md#trustedhosts).
 
-## Validating some JSON
-
-`wolfsgi.core.json` has a JSON Schema, which is an immutable dict. Its errors are
-gathered in a `JSONValidationError`. What to answer is up to you:
-
-```python
-from kettu.exceptions import HTTPError
-from wolfsgi.core.json import JSONSchema, JSONValidationError
-
-
-schema = JSONSchema({
-    "type": "object",
-    "properties": {"age": {"type": "integer", "minimum": 18}},
-    "required": ["age"],
-})
-
-
-@app.resolver.router.register("/register", methods=["POST"])
-def register(request):
-    try:
-        schema.validate(request.data.json)
-    except JSONValidationError as exc:
-        raise HTTPError(422, "\n".join(err.message for err in exc.errors))
-    return Response.json({"registered": True}, status=201)
-
-
-client.post_json("/register", {"age": 20}, status=201)
-client.post_json("/register", {"age": 2}, status=422)
-```
 
 ## The parsers
 
