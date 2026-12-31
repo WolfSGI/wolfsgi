@@ -122,8 +122,9 @@ These are two dicts of the request, `request.params` and `request.extra`:
 
 - `Params` has the variables of the path. `request.route.params` has them too.
   A step of a pipeline can add others.
-- `Extra` has the values that the [requirements](#requirements) of the views are
-  checked against. It is empty until your application puts something in it.
+- `Extra` has the values that the [requirements](#requirements) of the views and
+  of the factories are checked against. It is empty until your application puts
+  something in it.
 
 They are services too: `request.get(Params)`, the annotation of an `@ondemand`
 view and the factory of a service give the same dicts.
@@ -284,6 +285,10 @@ With `TrajectResolver` and `TraversingResolver`, the view is chosen once the
 object is there. What found it can put something about it in `Extra`: a factory,
 or a consumer. The same URL then has a view for each state of the object: see
 [A view for a state of the object](#a-view-for-a-state-of-the-object).
+
+The [factories](#the-factories) of `TrajectResolver` have requirements too: a
+factory is chosen with what the middlewares and the previous factories put in
+`Extra`.
 
 | `Extra` can be filled by... | `RouteResolver` | `TrajectResolver` | `TraversingResolver` |
 |-----------------------------|-----------------|-------------------|----------------------|
