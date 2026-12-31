@@ -25,7 +25,9 @@ too.
   | `wolf.app.services.post`, `translation` | `wolfsgi.core.services.post`, `translation` |
   | `wolf.app.container`, `decorators`, `errors`, `events`, `parsers`, `pluggability` | the same names in `wolfsgi.core` |
   | `wolf.abc.resolvers`, `wolf.app.resolvers`, `wolf.resolvers` | `wolfsgi.core.resolvers` |
-  | `wolf.abc`, `wolf.json`, `wolf.pipeline`, `wolf.utils` | the same names in `wolfsgi.core` |
+  | `wolf.abc`, `wolf.pipeline`, `wolf.utils` | the same names in `wolfsgi.core` |
+
+- `wolf.json` is removed. `JSONSchema` is in `authsources.json`.
 
 - In `wolfsgi.core.resolvers`:
   - `RouteResolver` and `Router` in `routing`
