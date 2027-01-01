@@ -463,17 +463,17 @@ that of any view.
 
 The same page can be registered in several ones, and as a route too: its links
 are those of the place where it is displayed. A view that writes its own links
-finds this place with the service `Places`:
+finds it with the service `ComposedPath`:
 
 ```python
-from wolfsgi.wsgi.composed import Places
+from wolfsgi.wsgi.composed import ComposedPath
 
 
 @account.register(..., name="where", title="Where", order=2)
 @responds(formats.HTML)
 @renderer
 def show_place(request):
-    return f"<p>{request.get(Places)[-1].url}</p>"
+    return f"<p>{request.get(ComposedPath)[-1].url}</p>"
 
 
 assert "<p>?page=where</p>" in client.get("/account?page=where")
@@ -573,9 +573,10 @@ a decorator. A module can create its own registries and give them to the `UI`.
     `ComposedPage`.
   - `render(request, sections, *, context=None)`: the content of the page, to be
     written in a subclass. A string, or what its `@renderer` expects.
-- `Places`: a service, only for the views of a `ComposedPage`. A tuple with a
-  `Place` for each composed page crossed to reach the view, the last one being its
-  own: `page`, `url` and `first_id`, the first number for the ids of a form.
+- `ComposedPath`: a service, only for the views of a `ComposedPage`. A tuple with
+  a `ComposedLevel` for each composed page crossed to reach the view, the last one
+  being its own: `page`, `url` and `first_id`, the first number for the ids of a
+  form.
 - `Section`: `name`, `title`, `url`, `opened`, `content`, `icon` and
   `description`.
 

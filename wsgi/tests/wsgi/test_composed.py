@@ -12,7 +12,7 @@ from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.traject import TrajectResolver
 from wolfsgi.wsgi import Application, Request, Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.composed import ComposedPage, Places
+from wolfsgi.wsgi.composed import ComposedPage, ComposedPath
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.wsgi.resources import ResourceManager
@@ -371,14 +371,14 @@ def test_the_same_page_in_several_places():
     assert links(client.get("/alone")) == ["?sub=first"]
 
 
-def test_places():
+def test_composed_path():
     """Each view has its own, even after the error of another one."""
     found = []
 
     @responds(formats.HTML)
     @renderer
     def show(request):
-        found.append([place.url for place in request.get(Places)])
+        found.append([level.url for level in request.get(ComposedPath)])
         return ""
 
     @responds(formats.HTML)

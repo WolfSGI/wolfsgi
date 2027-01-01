@@ -11,7 +11,7 @@ from fct_annotate import annotation
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
 from prejudice.utils import resolve_constraints
-from wolfsgi.wsgi.composed import Places
+from wolfsgi.wsgi.composed import ComposedPath
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.wsgi.rendering import formats, renderer, responds
@@ -146,12 +146,12 @@ class Form(ABC, APIView):
             schema.add(CSRFNode(name="csrf_token").bind(
                 request=request, context=context))
         options = {}
-        if places := request.get(Places, default=()):
+        if path := request.get(ComposedPath, default=()):
             # A `ComposedPage` can have several forms.
             options = {
-                "action": places[-1].url,
-                "formid": f"form-{places[-1].first_id}",
-                "counter": count(places[-1].first_id),
+                "action": path[-1].url,
+                "formid": f"form-{path[-1].first_id}",
+                "counter": count(path[-1].first_id),
             }
         form = deform.form.Form(schema, buttons=[
             button for button in self.buttons

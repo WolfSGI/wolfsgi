@@ -32,17 +32,17 @@ FIRST_IDS = count(step=1000)
 DISPLAYED = {"GET", "POST"}
 
 
-class Place(NamedTuple):
-    """Where a view is, in a composed page."""
+class ComposedLevel(NamedTuple):
+    """A composed page, and where the view is in it."""
     page: "ComposedPage"
     url: str
     first_id: int
 
 
-class Places(tuple[Place, ...]):
+class ComposedPath(tuple[ComposedLevel, ...]):
     """The composed pages crossed to reach the view being called: a service.
 
-    The last place is that of the view.
+    The last level is that of the view.
     """
 
 
@@ -58,7 +58,8 @@ class Section(NamedTuple):
     description: str = ""
 
 
-class Pages(TypedRegistry):
+class SubPages(TypedRegistry):
+    """The views of a composed page."""
 
     @beartype
     class Types(NamedTuple):
@@ -92,7 +93,7 @@ class ComposedPage(ABC, APIView):
     def __init__(
             self, *, selector: str = "page", show_all: bool = False,
             toggle: str | None = None):
-        self.pages = Pages()
+        self.subpages = SubPages()
         # The variable of the URL that has the name of the opened view.
         self.selector = selector
         self.show_all = show_all
@@ -113,7 +114,7 @@ class ComposedPage(ABC, APIView):
                     raise TypeError(
                         f"{component!r} needs @responds(formats.HTML) above "
                         "its other decorators.")
-            self.pages.register(
+            self.subpages.register(
                 types, name, first_id=next(FIRST_IDS), **metadata)(endpoints)
             return component
 
@@ -125,8 +126,8 @@ class ComposedPage(ABC, APIView):
             return request.query.as_bool(self.toggle, None)
 
     def get_url(self, request, name: str) -> str:
-        places = request.get(Places, default=())
-        start = f"{places[-1].url}&" if places else "?"
+        path = request.get(ComposedPath, default=())
+        start = f"{path[-1].url}&" if path else "?"
         url = f"{start}{self.selector}={quote(name, safe='')}"
         choice = self.get_choice(request)
         return url if choice is None else f"{url}&{self.toggle}={int(choice)}"
@@ -148,15 +149,15 @@ class ComposedPage(ABC, APIView):
     PATCH = DELETE = PUT
 
     def compose(self, request, method: str, context) -> str | Response:
-        for place in request.get(Places, default=()):
-            if place.page.selector == self.selector:
+        for level in request.get(ComposedPath, default=()):
+            if level.page.selector == self.selector:
                 raise ValueError(
-                    f"{place.url}: this composed page needs another selector "
+                    f"{level.url}: this composed page needs another selector "
                     f"than {self.selector!r}, used by the one that has it.")
         # Only the resolvers with a context give one to the views.
         arguments = {} if context is None else {"context": context}
-        found = self.pages.match_grouped(request, self, context)
-        pages = {
+        found = self.subpages.match_grouped(request, self, context)
+        subpages = {
             name: page for name, page in sorted(
                 found.items(), key=lambda item: by_order(item[1]))
             if not page.__evaluate__(request, view=self, context=context)}
@@ -168,19 +169,19 @@ class ComposedPage(ABC, APIView):
         if opened is None and method != "GET":
             raise HTTPError(400)
         if opened is None and not show_all:
-            opened = next(iter(pages), "")
-        if opened is not None and opened not in pages:
+            opened = next(iter(subpages), "")
+        if opened is not None and opened not in subpages:
             raise HTTPError(404)
 
         contents = {}
         if opened is not None:
             # First: if it is a redirection, nothing else is rendered.
-            content = self.call(pages[opened], method, request, arguments)
+            content = self.call(subpages[opened], method, request, arguments)
             if method not in DISPLAYED or isinstance(content, Response):
                 return content
             contents[opened] = content
         if show_all:
-            for name, page in pages.items():
+            for name, page in subpages.items():
                 if name != opened:
                     contents[name] = self.include(
                         name, page, request, arguments)
@@ -195,7 +196,7 @@ class ComposedPage(ABC, APIView):
                 contents.get(name),
                 page.__metadata__.data.get("icon", ""),
                 page.__metadata__.description)
-            for name, page in pages.items()
+            for name, page in subpages.items()
         ], **arguments)
 
     def include(self, name: str, page, request, arguments) -> str | None:
@@ -217,19 +218,19 @@ class ComposedPage(ABC, APIView):
         if Renderer.find(func):
             arguments = {**arguments, "layout_name": None}
         metadata = page.__metadata__
-        places = request.get(Places, default=Places())
-        place = Place(
+        path = request.get(ComposedPath, default=ComposedPath())
+        level = ComposedLevel(
             self, self.get_url(request, metadata.name),
             metadata.data["first_id"])
         request.services.register_local_value(
-            Places, Places((*places, place)))
+            ComposedPath, ComposedPath((*path, level)))
         try:
             if method not in DISPLAYED:
                 return func(request, **arguments)
             content = responds.raw(func, request, **arguments)
         finally:
             # Those of this page again.
-            request.services.register_local_value(Places, places)
+            request.services.register_local_value(ComposedPath, path)
         resources = responds.find(func).format.resources
         if resources and not isinstance(content, Response):
             needed = request.get(BoundResources, default=None)

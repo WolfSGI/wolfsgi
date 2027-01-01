@@ -35,7 +35,7 @@ from wolfsgi.core.abc.response import ResponseProtocol
 from wolfsgi.form import Form, trigger
 from wolfsgi.wsgi import Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.composed import Places, Section
+from wolfsgi.wsgi.composed import ComposedPath, Section
 from wolfsgi.wsgi.rendering.renderer import Renderer
 
 
@@ -144,8 +144,8 @@ class Wizard(Form):
             request.services.register_local_value(Step, previous)
 
     def get_url(self, request, step: Step) -> str:
-        places = request.get(Places, default=())
-        start = f"{places[-1].url}&" if places else "?"
+        path = request.get(ComposedPath, default=())
+        start = f"{path[-1].url}&" if path else "?"
         return f"{start}{self.selector}={quote(step.name, safe='')}"
 
     def get_schema(self, request, *, context=None) -> colander.Schema:
