@@ -6,16 +6,17 @@ from kettu.headers import ContentType
 from wolfsgi.core.parsers import BodyParser
 
 
-def test_parser_invalid_registration():
+@pytest.mark.parametrize("mimetype", ("foo", "multipart", "foo/", "/foo"))
+def test_parser_invalid_registration(mimetype):
     parser = BodyParser()
 
     with pytest.raises(ValueError) as exc:
 
-        @parser.register('foo')
+        @parser.register(mimetype)
         def test(body, mimetype, **options):
             pass
 
-    assert str(exc.value) == "'foo' is not a valid MIME Type."
+    assert str(exc.value) == f"{mimetype!r} is not a valid MIME Type."
 
 
 def test_parser_registration():

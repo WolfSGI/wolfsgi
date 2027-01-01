@@ -9,6 +9,7 @@ from prejudice import ConstraintError, HTTPConstraintError, constrained
 from wolfsgi.core.container import Phase, closing
 from wolfsgi.core import response as wolf_response
 from wolfsgi.core.errors import ErrorHandlers
+from wolfsgi.core.parsers import BodyParser, parser
 from wolfsgi.asgi import Application, Request, Response
 from wolfsgi.asgi.middlewares import CORS
 
@@ -342,3 +343,43 @@ def test_cors():
     app.errors.register(KeyError)(answer(404))
     assert get(app).headers[
         "access-control-allow-origin"] == "https://app.test"
+
+
+MULTIPART = "multipart/form-data; boundary=frontier"
+
+
+@pytest.mark.parametrize("content_type, body, error, status", (
+    ("application/json", b"{", ParsingException, 400),
+    ("application/json", b'"' + b"x" * 100 + b'"', ContentTooLarge, 413),
+    (MULTIPART, b"no frontier", ParsingException, 400),
+    (MULTIPART, b"x" * 100, ContentTooLarge, 413),
+    ("text/plain", b"x", ParsingException, 400),
+))
+def test_refused_body(content_type, body, error, status):
+    """The handlers are found by type, as with a WSGI server."""
+    class SmallRequest(Request):
+        body_parser = BodyParser(parser, max_size=50)
+
+    @SmallRequest.body_parser.register("text/plain")
+    def refuse(body, bodies, /, **options):
+        raise ValueError("Refused.")
+
+    def send(**options):
+        app = Application(request_cls=SmallRequest, **options)
+
+        @app.resolver.router.register("/", methods=["POST"])
+        def view(request):
+            return Response.json(request.data.json)
+
+        async def main():
+            async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app),
+                    base_url="http://test") as client:
+                return await client.post(
+                    "/", content=body, headers={"Content-Type": content_type})
+
+        return asyncio.run(main()).status_code
+
+    assert send() == status
+    assert send(errors=ErrorHandlers({error: answer(418)})) == 418
+    assert send(errors=ErrorHandlers({}, {str(status): answer(418)})) == 418

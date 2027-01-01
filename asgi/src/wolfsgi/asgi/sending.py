@@ -16,9 +16,6 @@ from wolfsgi.asgi.threads import in_thread
 from wolfsgi.asgi.types import Receive, Send
 
 
-BLOCK_SIZE = 64 * 1024
-
-
 def encode_headers(headers) -> list[tuple[bytes, bytes]]:
     return [(name.encode("latin-1"), value.encode("latin-1"))
             for name, value in headers]
@@ -36,9 +33,9 @@ async def read_file(response: BaseFileResponse) -> AsyncIterator[bytes]:
         file = await in_thread(file.open, "rb")
     try:
         if response.part is None:
-            blocks = iter(partial(file.read, BLOCK_SIZE), b"")
+            blocks = iter(partial(file.read, response.block_size), b"")
         else:
-            blocks = read_part(file, *response.part, BLOCK_SIZE)
+            blocks = read_part(file, *response.part, response.block_size)
         while (block := await in_thread(next, blocks, None)) is not None:
             yield block
     finally:

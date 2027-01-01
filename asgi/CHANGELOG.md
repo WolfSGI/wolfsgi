@@ -14,3 +14,6 @@ while a renewed HTTP session is saved, the previous one is deleted anyway.
 `Mapping` and the sinks find the application of `//admin/x` and `/./admin/x`
 under `/admin`. They used to give them to the application under `/`, or to the
 one that has the sinks, that saw `/admin/x`.
+
+`FileWrapperResponse` reads the file by its `block_size`, and a parser that an
+application registers for `multipart/form-data` is used. Both were ignored.

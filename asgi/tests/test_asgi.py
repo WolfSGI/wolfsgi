@@ -209,6 +209,26 @@ def test_data(app, view, sync):
         "Content-Type": "multipart/form-data"}).status_code == 400
 
 
+def test_own_multipart_parser():
+    """It is used instead of the one of kettu, as with WSGI."""
+    class MyRequest(Request):
+        body_parser = BodyParser(parser)
+
+    @MyRequest.body_parser.register("multipart/form-data")
+    def measure(body, bodies, /, boundary, **options):
+        return Data(json=[boundary, len(body.read())])
+
+    app = Application(request_cls=MyRequest)
+
+    @app.resolver.router.register("/", methods=["POST"])
+    async def post(request):
+        return Response.json((await request.aget(Data)).json)
+
+    assert call(app, "POST", content=b"x" * 10, headers={
+        "Content-Type": "multipart/form-data; boundary=frontier"
+    }).json() == ["frontier", 10]
+
+
 def test_max_size():
     class SmallRequest(Request):
         body_parser = BodyParser(parser, max_size=1000)

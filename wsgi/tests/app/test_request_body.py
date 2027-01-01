@@ -5,6 +5,7 @@ from threading import Thread
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 from kettu.exceptions import HTTPError, ParsingException
 from wolfsgi.wsgi import Application, Mapping, Request, Response
+from wolfsgi.core.errors import DEFAULTS
 from wolfsgi.core.parsers import BodyParser, parser
 from wolfsgi.core.resolvers.routing import RouteResolver
 
@@ -28,9 +29,11 @@ def create_request(body, cls=Request, content_type=FORM, **environ):
 
 
 def refusal(request):
-    with pytest.raises(HTTPError) as exc:
+    """The answer of wolf to the error."""
+    with pytest.raises((HTTPError, ParsingException)) as exc:
         request.data
-    return exc.value.status, exc.value.body
+    response = DEFAULTS.find(exc.value)(request, exc.value)
+    return response.status, response.get_content()
 
 
 @pytest.mark.parametrize("terminated", (True, False))

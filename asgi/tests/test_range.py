@@ -3,7 +3,8 @@ import asyncio
 import pytest
 from io import BytesIO
 from httpx import ASGITransport, AsyncClient
-from wolfsgi.asgi import FileWrapperResponse, Application, sending
+from wolfsgi.asgi import FileWrapperResponse, Application
+from wolfsgi.asgi.sending import read_file
 
 
 pytestmark = pytest.mark.anyio
@@ -16,11 +17,6 @@ def path(tmp_path):
     path = tmp_path / "file"
     path.write_bytes(CONTENT)
     return path
-
-
-@pytest.fixture
-def small_blocks(monkeypatch):
-    monkeypatch.setattr(sending, "BLOCK_SIZE", 2)
 
 
 async def get(response, method="GET", **headers):
@@ -43,8 +39,9 @@ async def get(response, method="GET", **headers):
     ("bytes=-3", 7, 9),
     ("bytes=0-3,4-6", 0, 6),
 ))
-async def test_part(path, small_blocks, asked, first, last):
-    answer = await get(FileWrapperResponse(path), Range=asked)
+async def test_part(path, asked, first, last):
+    answer = await get(
+        FileWrapperResponse(path, block_size=2), Range=asked)
     assert answer.status_code == 206
     assert answer.content == CONTENT[first:last + 1]
     assert answer.headers["content-range"] == f"bytes {first}-{last}/10"
@@ -61,10 +58,16 @@ async def test_not_satisfiable(path):
 
 
 @pytest.mark.parametrize("asked", ("", "bytes=a-b", "bytes=0-1,5-6"))
-async def test_whole_file(path, small_blocks, asked):
-    answer = await get(FileWrapperResponse(path), Range=asked)
+async def test_whole_file(path, asked):
+    answer = await get(
+        FileWrapperResponse(path, block_size=2), Range=asked)
     assert (answer.status_code, answer.content) == (200, CONTENT)
     assert answer.headers["accept-ranges"] == "bytes"
+
+
+async def test_block_size(path):
+    blocks = read_file(FileWrapperResponse(path, block_size=4))
+    assert [block async for block in blocks] == [b"0123", b"4567", b"89"]
 
 
 async def test_head(path):
@@ -120,7 +123,7 @@ async def test_not_modified_without_the_file(path):
     assert (await get(FileWrapperResponse(path, 304))).status_code == 304
 
 
-async def test_client_leaves(path, small_blocks, monkeypatch):
+async def test_client_leaves(path, monkeypatch):
     """The file is closed at once, and the rest is not read."""
     file = path.open("rb")
     monkeypatch.setattr(type(path), "open", lambda self, mode: file)
@@ -128,7 +131,7 @@ async def test_client_leaves(path, small_blocks, monkeypatch):
 
     @app.resolver.router.register("/")
     async def send_file(request):
-        return FileWrapperResponse(path)
+        return FileWrapperResponse(path, block_size=2)
 
     received, sent = asyncio.Event(), []
 

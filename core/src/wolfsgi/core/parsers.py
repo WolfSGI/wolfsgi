@@ -15,7 +15,7 @@ from kettu.headers import ContentType
 from kettu.types import Boundary, Charset, MIMEType
 
 
-MIME_TYPE_REGEX = re.compile(r"^multipart|[-\w.]+/[-\w.\+]+$")
+MIME_TYPE_REGEX = re.compile(r"[-\w.]+/[-\w.\+]+")
 
 # In bytes. Files included: they are a part of the body.
 MAX_BODY_SIZE = 10 * 1024 * 1024
@@ -117,12 +117,8 @@ class BodyParser(dict[MIMEType, Parser]):
             length: int | None = None
     ) -> Data:
         """The data of a body. Without a length, it is read up to its end."""
-        try:
-            limited = LimitedBody(body, self.max_size, length)
-        except ContentTooLarge as exc:
-            raise HTTPError(
-                HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc)) from exc
-        return self.parse_limited(limited, header)
+        return self.parse_limited(
+            LimitedBody(body, self.max_size, length), header)
 
     def parse_limited(self, body: t.IO, header: str | ContentType) -> Data:
         """The data of a body whose size was already checked."""
@@ -143,11 +139,11 @@ class BodyParser(dict[MIMEType, Parser]):
                 HTTPStatus.BAD_REQUEST, "Charset is not supported.")
         try:
             return parser(body, self, **header.options)
-        except ContentTooLarge as exc:
-            raise HTTPError(
-                HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc)) from exc
+        except ParsingException:
+            # A `ContentTooLarge` is one too.
+            raise
         except ValueError as exc:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, str(exc)) from exc
+            raise ParsingException(str(exc)) from exc
 
 
 # They ignore the parameters of the Content-Type they don't know.

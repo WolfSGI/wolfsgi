@@ -250,8 +250,8 @@ A parser receives:
 - by name, the parameters of the Content-Type. Accept those you don't know with
   `**options`.
 
-It returns a `Data`. A `ValueError` becomes a 400, with its message: don't put
-in it something the client should not know.
+It returns a `Data`. A `ValueError` becomes a `ParsingException`, hence a 400
+with its message: don't put in it something the client should not know.
 
 Changing `wolfsgi.core.parsers.parser` itself would work too, but for all the
 applications of the process.

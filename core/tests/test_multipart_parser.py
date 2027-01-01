@@ -1,6 +1,6 @@
 import pytest
 from io import BytesIO
-from kettu.exceptions import HTTPError
+from kettu.exceptions import ContentTooLarge, ParsingException
 from kettu.parsers.multipart import MAX_PARTS, MAX_TEXT_SIZE
 from wolfsgi.core.parsers import parser
 
@@ -33,25 +33,25 @@ def test_multipart_parser_form():
     assert file.read() == content
 
 
-@pytest.mark.parametrize("body, status, message", (
-    (part(b"") * (MAX_PARTS + 1) + END, 413,
-     b"Multipart form has too many parts."),
-    (part(b"a" * (MAX_TEXT_SIZE + 1)) + END, 413,
-     b"Multipart form has too much text."),
-    (b"no frontier", 400, b"Multipart body is truncated."),
-    (b"--frontier\r\nX-Name: value\r\n\r\nvalue\r\n" + END, 400,
-     b"Multipart body is malformed: "
-     b"Missing Content-Disposition segment header."),
+@pytest.mark.parametrize("body, error, message", (
+    (part(b"") * (MAX_PARTS + 1) + END, ContentTooLarge,
+     "Multipart form has too many parts."),
+    (part(b"a" * (MAX_TEXT_SIZE + 1)) + END, ContentTooLarge,
+     "Multipart form has too much text."),
+    (b"no frontier", ParsingException, "Multipart body is truncated."),
+    (b"--frontier\r\nX-Name: value\r\n\r\nvalue\r\n" + END, ParsingException,
+     "Multipart body is malformed: "
+     "Missing Content-Disposition segment header."),
     # The connection was lost, or the client is wrong.
-    (part(b"value"), 400, b"Multipart body is truncated."),
-    (part(b"value") + part(b"content", "file", "file.txt")[:-4], 400,
-     b"Multipart body is truncated."),
+    (part(b"value"), ParsingException, "Multipart body is truncated."),
+    (part(b"value") + part(b"content", "file", "file.txt")[:-4],
+     ParsingException, "Multipart body is truncated."),
 ))
-def test_multipart_parser_refused_body(body, status, message):
-    with pytest.raises(HTTPError) as exc:
+def test_multipart_parser_refused_body(body, error, message):
+    with pytest.raises(ParsingException) as exc:
         parse(body)
-    assert exc.value.status == status
-    assert exc.value.body == message
+    assert type(exc.value) is error
+    assert str(exc.value) == message
 
 
 def test_multipart_parser_empty_form():

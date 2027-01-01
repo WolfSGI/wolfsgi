@@ -13,6 +13,7 @@ from wolfsgi.wsgi.application import FAILED_REQUEST
 from wolfsgi.wsgi import Application, Mapping, Request, Response
 from wolfsgi.core.container import Phase, closing
 from wolfsgi.core.errors import ErrorHandlers
+from wolfsgi.core.parsers import BodyParser, parser
 from wolfsgi.wsgi.middlewares.cors import CORS
 from wolfsgi.wsgi.middlewares.session import HTTPSession
 from wolfsgi.wsgi.rendering import formats, renderer, responds
@@ -582,3 +583,38 @@ def test_cors():
     app.errors.register(KeyError)(answer(404))
     assert get(app).headers[
         "Access-Control-Allow-Origin"] == "https://app.test"
+
+
+MULTIPART = "multipart/form-data; boundary=frontier"
+
+
+@pytest.mark.parametrize("content_type, body, error, status", (
+    ("application/json", b"{", ParsingException, 400),
+    ("application/json", b'"' + b"x" * 100 + b'"', ContentTooLarge, 413),
+    (MULTIPART, b"no frontier", ParsingException, 400),
+    (MULTIPART, b"x" * 100, ContentTooLarge, 413),
+    ("text/plain", b"x", ParsingException, 400),
+))
+def test_refused_body(content_type, body, error, status):
+    """The handlers are found by type, as with a ASGI server."""
+    class SmallRequest(Request):
+        body_parser = BodyParser(parser, max_size=50)
+
+    @SmallRequest.body_parser.register("text/plain")
+    def refuse(body, bodies, /, **options):
+        raise ValueError("Refused.")
+
+    def send(**options):
+        app = Application(request_cls=SmallRequest, **options)
+
+        @app.resolver.router.register("/", methods=["POST"])
+        def view(request):
+            return Response.json(request.data.json)
+
+        return TestApp(app, lint=False).post(
+            "/", body, headers={"Content-Type": content_type},
+            expect_errors=True).status_int
+
+    assert send() == status
+    assert send(errors=ErrorHandlers({error: answer(418)})) == 418
+    assert send(errors=ErrorHandlers({}, {str(status): answer(418)})) == 418
