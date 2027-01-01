@@ -1,11 +1,14 @@
 import inspect
 from collections.abc import Callable, Iterable, Iterator
+from copy import copy
 from dataclasses import dataclass, field
 from types import FunctionType
 from typing import Sequence, Any, get_args
 from autorouting import Router as BaseRouter, MatchedRoute, RouteGroup
 from kettu.exceptions import HTTPError
 from kettu.types import HTTPMethod, HTTPMethods
+from prejudice.errors import HTTPConstraintError
+from wolfsgi.core.errors import WITH_STATUS
 from wolfsgi.core.pipeline import Wrapper, chain_wrap
 from . import APIView, URIResolver
 
@@ -54,14 +57,15 @@ def routing_error(
         groups: Iterable[RouteGroup | None],
         method: HTTPMethod,
         extra: dict | None = None
-) -> HTTPError:
+) -> HTTPError | HTTPConstraintError:
     """The error to raise when there is no route in what a path has.
 
     There is a group for each of the routers that were tried.
 
-    A requirement can have an `error` attribute: a `HTTPError` that tells what
-    its refusal means, such as a 406. It is used if nothing else prevents the
-    route from being used: the client could not do anything about it.
+    A requirement can have an `error` attribute: a `HTTPError`, or the
+    `HTTPConstraintError` of prejudice, that tells what its refusal means, such
+    as a 406. It is used if nothing else prevents the route from being used: the
+    client could not do anything about it. Without a status, it is ignored.
     """
     allowed = {}
     for group in filter(None, groups):
@@ -77,9 +81,11 @@ def routing_error(
             errors = [
                 getattr(requirement, "error", None)
                 for requirement in unmet.values()]
-            if errors and None not in errors:
+            if errors and all(isinstance(e, WITH_STATUS) for e in errors):
                 # Another one: the requirement is shared by the requests.
                 error = errors[0]
+                if isinstance(error, HTTPConstraintError):
+                    return copy(error)
                 return HTTPError(error.status, error.body, error.headers)
 
     if allowed and method not in allowed:

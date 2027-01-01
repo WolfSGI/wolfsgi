@@ -5,7 +5,8 @@ from http_session import Session
 from kettu.cors import CORSPolicy
 from kettu.exceptions import ContentTooLarge, HTTPError, ParsingException
 from prejudice import (
-    ConstraintError, ConstraintsErrors, HTTPConstraintError, constrained)
+    AllOf, AnyOf, ConstraintError, ConstraintsErrors, HTTPConstraintError,
+    constrained)
 from structlog.testing import capture_logs
 from webtest import TestApp
 from wolfsgi.wsgi.application import FAILED_REQUEST
@@ -77,6 +78,28 @@ def test_default(error, status, body):
     response = get(app)
     assert (response.status_int, response.text) == (status, body)
     assert response.content_type == "text/plain"
+
+
+def test_headers_of_a_constraint():
+    app, _ = failing(HTTPConstraintError(
+        "Who are you?", 401, {"WWW-Authenticate": "Bearer"}))
+    response = get(app)
+    assert (response.status_int, response.text) == (401, "Who are you?")
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize("combine", (AnyOf, AllOf))
+def test_error_of_a_combination(combine):
+    def refuse(request):
+        raise ConstraintError("secret")
+
+    app, announced = failing(None)
+    app.resolver.router.register("/refused")(constrained(combine(
+        refuse, refuse, error=HTTPConstraintError("Not yours.", 403))
+    )(lambda request: None))
+    response = get(app, "/refused")
+    assert (response.status_int, response.text) == (403, "Not yours.")
+    assert announced == []
 
 
 def test_handler():

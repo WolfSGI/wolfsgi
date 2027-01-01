@@ -2,16 +2,18 @@
 from dataclasses import dataclass
 import pytest
 from authsources.identity import User
-from kettu.exceptions import HTTPError
+from prejudice import ConstraintError, HTTPConstraintError, When
 from webtest import TestApp
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.core.when import When
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.templates import Templates
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.wsgi.request import Request
+
+
+FORBIDDEN = HTTPConstraintError("Not yours.", status=403)
 
 
 def is_owner(request):
@@ -73,9 +75,12 @@ def create_client(templates, condition, **environ):
     return TestApp(app, extra_environ=environ)
 
 
-@pytest.mark.parametrize("error, status", ((None, 404), (HTTPError(403), 403)))
-def test_same_condition(tmp_path, error, status):
-    condition = When(enabled("cousers"), is_owner, error=error)
+@pytest.mark.parametrize("options, status", (
+    ({}, 404),
+    ({"error": ConstraintError("No status.")}, 404),
+    ({"error": FORBIDDEN}, 403)))
+def test_same_condition(tmp_path, options, status):
+    condition = When(enabled("cousers"), is_owner, **options)
 
     client = create_client(tmp_path, condition, enabled="cousers")
     assert "[cousers]" in client.get("/cousers")
@@ -90,6 +95,33 @@ def test_same_condition(tmp_path, error, status):
         # The page doesn't have it: the `error` is for the routes.
         client.get("/profile?page=cousers", status=404)
         assert "[slot]" not in client.get("/slot")
+
+
+def test_other_views_are_tried_first():
+    """The error is for the requests that all the views of the path refuse."""
+    def is_admin(request):
+        return request.environ.get("REMOTE_USER") == "admin"
+
+    def show(name):
+        return responds(formats.HTML)(lambda request: name)
+
+    app = Application()
+    route = app.resolver.router.register
+    route("/x", requirements={
+        "request": When(enabled("cousers"), error=FORBIDDEN)})(show("first"))
+    route("/x", requirements={
+        "request": When(is_admin, error=FORBIDDEN)})(show("second"))
+
+    client = TestApp(app)
+    first = client.get("/x", extra_environ={"enabled": "cousers"})
+    assert first.text == "first"
+    second = client.get("/x", extra_environ={"REMOTE_USER": "admin"})
+    assert second.text == "second"
+    assert client.get("/x", status=403).text == "Not yours."
+
+    # A view without requirements is for all the others.
+    route("/x")(show("third"))
+    assert client.get("/x").text == "third"
 
 
 def test_identical_routes():

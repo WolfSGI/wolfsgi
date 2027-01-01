@@ -21,7 +21,7 @@ dependencies = [
   "http_session >= 0.8",
   "kettu >= 0.6",
   "orjson",
-  "prejudice >= 0.2.1",
+  "prejudice >= 0.3",
   "signature_registries >= 0.3",
   "structlog",
   "svcs >= 26.1",

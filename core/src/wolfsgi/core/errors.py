@@ -153,7 +153,8 @@ def refused(
         error: HTTPConstraintError
 ) -> ResponseProtocol:
     # A `ConstraintError` without a status is not about HTTP: it has no answer.
-    return request.response_cls.error(error.status, error.message)
+    return request.response_cls.error(
+        error.status, error.message, headers=error.headers)
 
 
 @DEFAULTS.register(ParsingException)

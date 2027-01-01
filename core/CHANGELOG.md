@@ -101,8 +101,11 @@ too.
 - `@responds` writes what a view returns in a format: JSON, CSV, a body that is
   already written, or a format of the application. See
   [the formats](docs/formats.md).
-- `When`, in `wolfsgi.core.when`: a requirement made of functions that receive
-  the request. It is a condition for the slots and the actions too.
+- `When`, of [prejudice](https://pypi.org/project/prejudice/) 0.3, is a
+  requirement made of functions that receive the request. It is a condition for
+  the slots and the actions too. Its `error`, a `HTTPConstraintError`, is the
+  answer when no view of the path matches. See
+  [the requirements](docs/resolvers.md#with-simple-functions).
 - `responds` is a class: `responds.find(view)` gives the one of a view, with its
   format and its status, and `responds.raw(view, request)` calls this view without
   making a response. See [the formats](docs/formats.md#api).
@@ -130,7 +133,7 @@ too.
   `boundary="----=_Part_1"`, is read. It was a 400 for these clients, often
   written in Java.
 - The `HTTPConstraintError` of [prejudice](https://pypi.org/project/prejudice/)
-  is answered with its status and its message, as a `HTTPError` is. It was a
-  500. `app.errors.register(401)` is for both. The `ConstraintError` without
-  a status and the `ConstraintsErrors` are still unexpected. See
+  is answered with its status, its message and its headers, as a `HTTPError` is.
+  It was a 500. `app.errors.register(401)` is for both. The `ConstraintError`
+  without a status and the `ConstraintsErrors` are still unexpected. See
   [the constraints](../wsgi/docs/nodes.md#the-constraints-of-a-view).

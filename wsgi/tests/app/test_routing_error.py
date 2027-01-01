@@ -2,6 +2,7 @@ import pytest
 from unittest.mock import Mock
 from webtest.app import TestRequest as EnvironBuilder
 from kettu.exceptions import HTTPError
+from prejudice import HTTPConstraintError, When
 from wolfsgi.core.resolvers.traversing import (
     PublicationRoot, TraversingResolver)
 from wolfsgi.wsgi import Application, Response
@@ -74,7 +75,22 @@ def test_routing_error_of_a_requirement(resolver):
     assert Accepts.error.__traceback__ is None
 
 
+def test_routing_error_of_prejudice(resolver):
+    error = HTTPConstraintError(
+        "Who are you?", 401, {"WWW-Authenticate": "Bearer"})
+    register(resolver, object, "/page", requirements={
+        "request": When(lambda request: False, error=error)})
+    for _ in range(2):
+        status, headers, body = call(resolver, "GET", "/page")
+        assert (status, body) == (401, b"Who are you?")
+        assert headers["www-authenticate"] == "Bearer"
+    assert error.__traceback__ is None
+
+
 @pytest.mark.parametrize("requirements", (
+    {"request": When(lambda request: False)},
+    {"request": When(lambda request: False, error=HTTPConstraintError("No.")),
+     "other": Refuses()},
     {"request": Refuses()},
     # Another type would not be enough.
     {"request": Accepts(), "other": Refuses()},

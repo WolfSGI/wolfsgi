@@ -4,8 +4,8 @@ from typing import NamedTuple
 import colander
 import deform
 from authsources.identity import User
+from prejudice import When
 from wolfsgi.core.decorators import ondemand
-from wolfsgi.core.when import When
 from wolfsgi.form import Form, trigger
 from wolfsgi.wsgi import Application, Request, Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds

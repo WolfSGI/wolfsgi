@@ -95,7 +95,7 @@ A node turns the errors into responses:
 | `HTTPError`                        | its status, its body and its headers |
 | `ContentTooLarge`                  | a 413 |
 | `ParsingException`                 | a 400: the client sent something malformed |
-| `HTTPConstraintError`              | its status and its message: see [the constraints](#the-constraints-of-a-view) |
+| `HTTPConstraintError`              | its status, its message and its headers: see [the constraints](#the-constraints-of-a-view) |
 | any other one                      | a 500 |
 
 The first four are expected: they are only logged as `debug`, by
@@ -231,8 +231,11 @@ assert refused.text == "The API key is not valid."
 - **A `ConstraintError` has no status: it is a 500**, as is a `ConstraintsErrors`,
   which has several of them. They are also used for what is not a request.
   An application that raises them in its views registers its own answer.
-- This error has no headers. To send some, like the `WWW-Authenticate` of a 401,
-  the constraint raises a `HTTPError`.
+- `AnyOf` and `AllOf` raise a `ConstraintsErrors`, unless they have an `error`:
+  `constrained(AnyOf(is_owner, is_admin, error=HTTPConstraintError("Not yours.", 403)))`.
+- A `HTTPConstraintError` can have some headers, like the `WWW-Authenticate` of a
+  401:
+  `HTTPConstraintError("Who are you?", 401, {"WWW-Authenticate": "Bearer"})`.
 - `pipeline=(constrained(has_api_key),)` does the same.
 - The `async def` views of `wolfsgi.asgi` [can have some too](../../asgi/README.md#the-errors).
 

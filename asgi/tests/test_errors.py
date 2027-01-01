@@ -91,6 +91,15 @@ def test_http_error_headers():
     assert "content-type" not in response.headers
 
 
+def test_constraint_headers():
+    app, _ = failing(HTTPConstraintError(
+        "Who are you?", 401, {"WWW-Authenticate": "Bearer"}))
+    response = get(app)
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json()["detail"] == "Who are you?"
+
+
 def test_error_response():
     response = Response.error(422, "Not valid.", fields=["name"])
     assert response.status == 422
