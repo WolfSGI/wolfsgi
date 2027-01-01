@@ -86,6 +86,72 @@ assert TestApp(safe).get("/").headers["X-Content-Type-Options"] == "nosniff"
 To add a header to all the responses, whatever their class, write a
 [middleware](middlewares.md).
 
+### A faster response
+
+For a small answer, about half of the time of a request goes to `Response`, that
+checks its headers and lets the middlewares change them. A class of your own can
+wait until something needs them:
+
+```python
+from collections.abc import Mapping
+from functools import cached_property
+from http import HTTPStatus
+from kettu.response import ResponseHeaders
+
+
+class FastResponse(Response):
+    """Its headers are sent as they are, unless something reads them."""
+
+    def __init__(self, status=200, body=None, headers=None):
+        self.status = HTTPStatus(status)
+        self.body = body
+        self.given = headers or ()
+        self._finishers = None
+
+    @cached_property
+    def headers(self):
+        return ResponseHeaders(self.given).copy()
+
+    def __call__(self, environ, start_response):
+        if (
+            "headers" in self.__dict__
+            or self._finishers
+            or not isinstance(self.body, bytes)
+            or environ["REQUEST_METHOD"] == "HEAD"
+        ):
+            return super().__call__(environ, start_response)
+        given = self.given
+        start_response(f"{self.status.value} {self.status.phrase}", [
+            *(given.items() if isinstance(given, Mapping) else given),
+            ("content-length", str(len(self.body)))])
+        return (self.body,)
+```
+
+A view can return it, and it can be the `response_cls` of an application. The
+middlewares and the cookies work as usual:
+
+```python
+@route("/ping")
+def ping(request):
+    return FastResponse(200, b"pong", {"Content-Type": "text/plain"})
+
+
+@route("/ping-cookie")
+def ping_cookie(request):
+    response = ping(request)
+    response.cookies.set("theme", "dark")
+    return response
+
+
+assert client.get("/ping").text == "pong"
+assert "theme=dark" in client.get("/ping-cookie").headers["Set-Cookie"]
+```
+
+The headers that are given are neither checked nor merged: never put a value
+that comes from the client in them, and don't give a `Content-Length`. Once
+something reads the headers, like a cookie, `CORS`, `FastResponse.json` or
+`@responds`, it is a little slower than `Response`.
+
 ### The format of the errors
 
 `Response.error` makes the answers to the errors, in plain text. An application
