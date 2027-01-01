@@ -4,7 +4,7 @@ from unittest.mock import Mock
 from webtest.app import TestRequest as EnvironBuilder
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.routing import Router, RouteResolver
-from wolfsgi.core.resolvers.typed_router import TypedRouter
+from wolfsgi.core.resolvers.traject import ViewRegistry
 from kettu.exceptions import HTTPError
 from wolfsgi.wsgi import Application, FileWrapperResponse, Response
 
@@ -111,11 +111,11 @@ def test_head_most_specific_context():
     class Page: ...
     class HomePage(Page): ...
 
-    router = TypedRouter()
-    router.add(Page, "/", "HEAD", "page")
-    router.add(HomePage, "/", "GET", "home")
-    assert router.match(HomePage(), "/", "HEAD").component == "home"
-    assert router.match(Page(), "/", "HEAD").component == "page"
+    views = ViewRegistry()
+    views.add(Page, "/", "HEAD", "page")
+    views.add(HomePage, "/", "GET", "home")
+    assert views.match(HomePage(), "/", "HEAD").component == "home"
+    assert views.match(Page(), "/", "HEAD").component == "page"
 
 
 def test_head_only():

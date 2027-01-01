@@ -91,6 +91,10 @@ too.
   and the same priority, raise a `ValueError`, when they are registered or
   merged. The second one was never used. The same goes for the factories of
   `ContextRegistry`.
+- `TypedRouter` is removed: use `ViewRegistry`, which has all its methods.
+- The consumers of `ConsumerRegistry` are created without argument, and
+  `BaseConsumer` has no `context` anymore: use the `obj` that `resolve`
+  receives, which was the same object.
 - The `request` is not in `Extra` anymore. The requirements still receive it.
 - The resolvers fill `request.params` and `request.extra`. A factory registered
   for `Params` or `Extra` by an application has to put its own dict there: see

@@ -10,16 +10,13 @@ class ConsumerRegistry(Registry):
 
     def consumers_for(self, obj: object):
         for consumer in self.lookup(obj, sorter=by_order):
-            yield consumer(obj)
+            yield consumer()
 
 
 base_consumers = ConsumerRegistry()
 
 
 class BaseConsumer(ABC):
-
-    def __init__(self, context):
-        self.context = context
 
     @abstractmethod
     def resolve(self, obj, name: str, request):
@@ -33,8 +30,7 @@ class BaseConsumer(ABC):
             stack.appendleft(name)
             return False, obj, stack
 
-        resolved = Located(
-            found, parent=self.context, path=f"/{name}", id=name)
+        resolved = Located(found, parent=obj, path=f"/{name}", id=name)
         return True, resolved, stack
 
 

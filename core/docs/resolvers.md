@@ -891,7 +891,6 @@ assert client.get("/blog/2026/wolf").json == [
 
 - `resolve(obj, name, request)` returns the next object, or `NOT_FOUND`. The
   next consumer is then tried.
-- `self.context` is the object it was created for: the same as `obj`.
 - The consumers of an object are tried by `order`. The default one has `999`.
 - To consume several names at once, override
   `__call__(request, obj, stack)`. It returns whether something was found, the

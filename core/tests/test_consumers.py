@@ -46,3 +46,13 @@ def test_base_consumers_item():
     assert not found
     assert obj is root
     assert list(stack) == ["unknown"]
+
+
+def test_consumer_locates_from_its_object():
+    root = Folder(documents=Folder(first=Folder()))
+    consumer = ItemConsumer()
+    _, documents, stack = consumer(None, root, deque(["documents", "first"]))
+    _, first, _ = consumer(None, documents, stack)
+    assert documents.__parent__ is root
+    assert first.__parent__ is documents
+    assert first.__path__ == "/documents/first"

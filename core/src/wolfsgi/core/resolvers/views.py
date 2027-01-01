@@ -1,10 +1,23 @@
 import typing as t
-from wolfsgi.core.pipeline import Wrapper, chain_wrap
+from collections import ChainMap
 from signature_registries import TypedValue
-from .routing import Router, HTTPMethods, RouteGroup, get_endpoints
+from wolfsgi.core.abc.request import RequestProtocol
+from wolfsgi.core.abc.response import ResponseProtocol
+from wolfsgi.core.pipeline import Wrapper, chain_wrap
+from .routing import (
+    HTTPMethods, RouteGroup, Router, get_endpoints, routing_error)
 
 
-class TypedRouter(TypedValue[t.Any, Router]):
+def requirement_values(request: RequestProtocol) -> t.Mapping[str, t.Any]:
+    """What the requirements of the views and the factories receive.
+
+    What a factory adds to `request.extra` is seen by the next ones.
+    """
+    return ChainMap({'request': request}, request.extra)
+
+
+class ViewRegistry(TypedValue[t.Any, Router]):
+    """The views of the contexts, by class."""
 
     router_class: type[Router] = Router
 
@@ -64,14 +77,34 @@ class TypedRouter(TypedValue[t.Any, Router]):
             if path is not None:
                 return path
 
-    def __ior__(self, other: "TypedRouter"):
+    def call(
+            self, request: RequestProtocol, context: t.Any, path: str
+    ) -> ResponseProtocol:
+        """Answer with the view of a context, for what remains of the path."""
+        if not path.startswith('/'):
+            path = f'/{path}'
+
+        extra = requirement_values(request)
+        view = self.match(context, path, request.method, extra=extra)
+        if view is None:
+            groups = self.get_groups(context, path)
+            raise routing_error(groups, request.method, extra)
+
+        request.params.update(view.params)
+        request.route = view
+        return view.component(request, context=context)
+
+    def __ior__(self, other: "ViewRegistry"):
         for cls, router in other.items():
             # A missing router is created: `other` keeps its own.
             self[cls] |= router
         return self
 
-    def __or__(self, other: "TypedRouter"):
+    def __or__(self, other: "ViewRegistry"):
         new = self.__class__()
         new |= self
         new |= other
         return new
+
+
+__all__ = ["ViewRegistry", "requirement_values"]

@@ -1,44 +1,11 @@
 import typing as t
-from collections import ChainMap
 from dataclasses import dataclass, field
 from trailway import Located, NotFound, Trail
 from kettu.exceptions import HTTPError
-from wolfsgi.core.abc.request import RequestProtocol
-from wolfsgi.core.abc.response import ResponseProtocol
 from wolfsgi.core.application import BaseApplication
 from wolfsgi.core.pipeline import Wrapper, chain_wrap
 from . import URIResolver, located_path
-from .routing import routing_error
-from .typed_router import TypedRouter
-
-
-def requirement_values(request: RequestProtocol) -> t.Mapping[str, t.Any]:
-    """What the requirements of the views and the factories receive.
-
-    What a factory adds to `request.extra` is seen by the next ones.
-    """
-    return ChainMap({'request': request}, request.extra)
-
-
-class ViewRegistry(TypedRouter):
-    """The views of the contexts, by class."""
-
-    def call(
-            self, request: RequestProtocol, context: t.Any, path: str
-    ) -> ResponseProtocol:
-        """Answer with the view of a context, for what remains of the path."""
-        if not path.startswith('/'):
-            path = f'/{path}'
-
-        extra = requirement_values(request)
-        view = self.match(context, path, request.method, extra=extra)
-        if view is None:
-            groups = self.get_groups(context, path)
-            raise routing_error(groups, request.method, extra)
-
-        request.params.update(view.params)
-        request.route = view
-        return view.component(request, context=context)
+from .views import ViewRegistry, requirement_values
 
 
 class ContextRegistry(Trail):

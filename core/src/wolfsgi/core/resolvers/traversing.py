@@ -6,7 +6,7 @@ from wolfsgi.core.abc.request import RequestProtocol
 from . import URIResolver, located_path
 from .consumers import ConsumerRegistry, base_consumers
 from .consumers import BaseConsumer
-from .traject import ViewRegistry
+from .views import ViewRegistry
 
 
 class PublicationRoot:
