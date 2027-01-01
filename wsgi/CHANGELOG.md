@@ -36,7 +36,7 @@ the resolvers and the parsers are in
 
 - `ProxyMiddleware` takes a `TrustedProxies` of `kettu.proxy`, instead of
   numbers: `ProxyMiddleware(app, x_for=2)` is replaced by
-  `ProxyMiddleware(app, TrustedProxies(x_for=2))`. This needs kettu 0.7.
+  `ProxyMiddleware(app, TrustedProxies(x_for=2))`. This needs kettu 0.8.
 - **`X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Prefix` are ignored
   by default**, without any warning: the URLs change if your proxy sets them.
   Ask for those that it sets:
