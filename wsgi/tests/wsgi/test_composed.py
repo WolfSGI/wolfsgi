@@ -5,7 +5,7 @@ from html import escape
 from html_resources.library import Library
 from html_resources.store import Repository
 from kettu.exceptions import HTTPError
-from prejudice.errors import ConstraintError
+from prejudice import ConstraintError, HTTPConstraintError
 from structlog.testing import capture_logs
 from webtest import TestApp
 from wolfsgi.core.resolvers import APIView
@@ -579,14 +579,16 @@ def test_types():
         page.register({"context": Document}, name="x")(show(""))
 
 
-def test_errors():
+@pytest.mark.parametrize("refusal", (
+    HTTPError(403), HTTPConstraintError("Not yours.", 403)))
+def test_errors(refusal):
     @responds(formats.HTML)
     def fails(request):
         raise ValueError("Broken.")
 
     @responds(formats.HTML)
     def refused(request):
-        raise HTTPError(403)
+        raise refusal
 
     client = create_client(True, first=first, fails=fails, refused=refused)
     with capture_logs() as logs:

@@ -13,6 +13,7 @@ from kettu.exceptions import HTTPError
 from signature_registries import TypedRegistry, by_order
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.decorators import responds
+from wolfsgi.core.errors import WITH_STATUS
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.routing import get_endpoints
 from wolfsgi.wsgi.rendering import formats
@@ -201,7 +202,8 @@ class ComposedPage(ABC, APIView):
         """The content of a view that is not opened, or None: only a link."""
         try:
             content = self.call(page, "GET", request, arguments)
-        except HTTPError:
+        except WITH_STATUS:
+            # A refusal, not a failure.
             return None
         except Exception:
             logger.exception(f"{request.path}: the view {name!r} failed.")

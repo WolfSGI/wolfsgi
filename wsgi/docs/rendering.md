@@ -415,7 +415,7 @@ The same view can be in several pages, as here. A class has an instance in each.
   form.
 - **An error of the opened view is the one of the page.** The others can't break
   it: there is only a link, and their `content` is `None`. This is logged, unless
-  it is an `HTTPError`, which is a refusal.
+  it is an `HTTPError` or an `HTTPConstraintError`, which is a refusal.
 - A `Response` of the opened view, like a redirection, is sent as it is. The
   others are not rendered.
 - The status of the `@responds` of a view is ignored. Its resources are added to
