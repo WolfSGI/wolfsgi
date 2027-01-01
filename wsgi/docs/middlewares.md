@@ -470,11 +470,12 @@ client.get("/", headers={"Host": "www.example.com"}, status=400)
 
 ### `ProxyMiddleware`
 
-Behind a proxy, such as nginx, the server sees the address, the host and the
-scheme of the proxy. This one restores those of the client, from the
+Behind a proxy, such as nginx, the server sees the address and the scheme of the
+proxy, and often its host. This one restores those of the client, from the
 `X-Forwarded-*` headers:
 
 ```python
+from kettu.proxy import TrustedProxies
 from wolfsgi.wsgi.proxy import ProxyMiddleware
 
 
@@ -483,7 +484,8 @@ def me(request):
     return Response.json([request.remote_addr, request.application_uri])
 
 
-wsgi_app = ProxyMiddleware(TrustedHosts(app, hosts=("example.com",)))
+wsgi_app = ProxyMiddleware(
+    TrustedHosts(app, hosts=("example.com",)), TrustedProxies(x_host=1))
 
 assert TestApp(wsgi_app).get("/me", headers={
     "X-Forwarded-For": "203.0.113.7",
@@ -495,11 +497,30 @@ assert TestApp(wsgi_app).get("/me", headers={
 - **Only use it behind a proxy that sets these headers.** Otherwise, the client
   chooses its own address.
 - `TrustedHosts` goes inside, to check the final host.
-- `x_for`, `x_proto`, `x_host`, `x_port` and `x_prefix` tell how many proxies
-  add a value to each header: `1` by default. With `0`, the header is ignored:
-  do it for those that your proxy doesn't set.
-- `X-Forwarded-Prefix` becomes the `root_path` of the request.
+- `trusted`, the
+  [`TrustedProxies`](https://github.com/WolfSGI/kettu/blob/main/docs/others.md#behind-a-proxy)
+  of kettu, tells how many proxies add a value to each header. With `0`, the
+  header is ignored.
+- **By default, only `X-Forwarded-For` and `X-Forwarded-Proto` are read**, from
+  one proxy. Add `x_host=1`, `x_port=1` or `x_prefix=1` only if your proxy sets
+  these headers: otherwise it lets those of the client through, that could
+  choose the host of the URLs. A proxy that sends the original `Host`, with
+  `proxy_set_header Host $host` in nginx, doesn't need `x_host`.
+- `X-Forwarded-Prefix` becomes the `root_path` of the request, without its final
+  slash.
+- A malformed host is answered with a 400, without calling the application.
 - The original values are in `environ["proxymiddleware.canonical"]`.
+
+Behind two proxies that both add the address, the first one giving the prefix:
+
+```python
+wsgi_app = ProxyMiddleware(app, TrustedProxies(x_for=2, x_prefix=1))
+
+assert TestApp(wsgi_app).get("/me", headers={
+    "X-Forwarded-For": "203.0.113.7, 10.0.0.2",
+    "X-Forwarded-Prefix": "/site",
+}).json == ["203.0.113.7", "http://localhost/site"]
+```
 
 ## API
 
@@ -507,7 +528,7 @@ assert TestApp(wsgi_app).get("/me", headers={
 |-------|--------|
 | `HTTPSession`, `NoAnonymous`, `Protected`, `CORS` | `wolfsgi.wsgi.middlewares` |
 | `TrustedHosts(app, hosts)` | `wolfsgi.wsgi.hosts` |
-| `ProxyMiddleware(app, x_for=1, x_proto=1, x_host=1, x_port=1, x_prefix=1)` | `wolfsgi.wsgi.proxy` |
+| `ProxyMiddleware(app, trusted=TrustedProxies())` | `wolfsgi.wsgi.proxy` |
 
 The arguments of the first four are given by name.
 

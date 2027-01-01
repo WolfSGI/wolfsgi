@@ -18,7 +18,7 @@ dependencies = [
   "chameleon_rs",
   "html_resources >= 0.1",
   "http_session >= 0.8",
-  "kettu >= 0.6",
+  "kettu >= 0.7",
   "signature_registries >= 0.3",
   "structlog",
   "svcs >= 26.1",

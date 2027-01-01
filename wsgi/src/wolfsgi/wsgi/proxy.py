@@ -1,7 +1,8 @@
-import typing as t
 from kettu.headers import parse_host
-from wolfsgi.core.proxy import BaseProxyMiddleware
-from wolfsgi.wsgi.types import WSGIEnviron, StartResponse
+from kettu.proxy import TrustedProxies
+from wolfsgi.wsgi.headers import Headers
+from wolfsgi.wsgi.nodes import Node
+from wolfsgi.wsgi.types import WSGICallable, WSGIEnviron
 
 
 # What the server gave, kept before it is replaced.
@@ -15,48 +16,48 @@ CANONICAL = (
 )
 
 
-class ProxyMiddleware(BaseProxyMiddleware):
+class ProxyMiddleware(Node):
+    """Restore what the client sent to the proxy, around any WSGI application.
 
-    def __call__(
-        self, environ: WSGIEnviron, start_response: StartResponse
-    ) -> t.Iterable[bytes]:
+    Only use it behind a proxy that sets the `X-Forwarded-*` headers. `trusted`
+    tells how many proxies add a value to each of them.
 
+    A malformed host is a 400: see `Node`.
+    """
+
+    def __init__(
+            self, app, trusted: TrustedProxies = TrustedProxies()) -> None:
+        self.app = app
+        self.trusted = trusted
+
+    def resolve(self, environ: WSGIEnviron) -> WSGICallable:
         environ["proxymiddleware.canonical"] = {
             name: environ.get(name) for name in CANONICAL}
 
-        x_for = self.get_value(self.x_for, environ.get("HTTP_X_FORWARDED_FOR"))
-        if x_for:
-            environ["REMOTE_ADDR"] = x_for
+        forwarded = self.trusted.read(Headers(environ))
 
-        x_proto = self.get_value(
-            self.x_proto, environ.get("HTTP_X_FORWARDED_PROTO")
-        )
-        if x_proto:
-            environ["wsgi.url_scheme"] = x_proto
+        if forwarded.client:
+            environ["REMOTE_ADDR"] = forwarded.client
 
-        x_host = self.get_value(
-            self.x_host, environ.get("HTTP_X_FORWARDED_HOST"))
-        if x_host:
-            environ["HTTP_HOST"] = x_host
-            environ["SERVER_NAME"], port = parse_host(x_host)
+        if forwarded.scheme:
+            environ["wsgi.url_scheme"] = forwarded.scheme
+
+        if forwarded.host:
+            environ["HTTP_HOST"] = forwarded.host
+            environ["SERVER_NAME"], port = parse_host(forwarded.host)
             if port is None:
                 port = 443 if environ.get("wsgi.url_scheme") == "https" else 80
             # Always a string: see the PEP 3333.
             environ["SERVER_PORT"] = str(port)
 
-        x_port = self.get_value(
-            self.x_port, environ.get("HTTP_X_FORWARDED_PORT"))
-        if x_port:
+        if forwarded.port:
             host = environ.get("HTTP_HOST")
             if host:
                 host, _ = parse_host(host)
-                environ["HTTP_HOST"] = f"{host}:{x_port}"
-            environ["SERVER_PORT"] = x_port
+                environ["HTTP_HOST"] = f"{host}:{forwarded.port}"
+            environ["SERVER_PORT"] = forwarded.port
 
-        x_prefix = self.get_value(
-            self.x_prefix, environ.get("HTTP_X_FORWARDED_PREFIX")
-        )
-        if x_prefix:
-            environ["SCRIPT_NAME"] = x_prefix
+        if forwarded.prefix is not None:
+            environ["SCRIPT_NAME"] = forwarded.prefix
 
-        return self.app(environ, start_response)
+        return self.app

@@ -13,10 +13,11 @@ class BaseTrustedHosts:
     A request without a `Host` header is checked with the name of the server,
     used for its URLs.
 
-    `X-Forwarded-Host` is not read here. `ProxyMiddleware` replaces the host
+    `X-Forwarded-Host` is not read here. `ProxyMiddleware` can replace the host
     with it, and has to be outside, for this host to be the one checked::
 
-        app = ProxyMiddleware(TrustedHosts(app, hosts=("example.com",)))
+        app = TrustedHosts(app, hosts=("example.com",))
+        app = ProxyMiddleware(app, TrustedProxies(x_host=1))
     """
 
     def __init__(self, app, hosts: tuple[str, ...]) -> None:

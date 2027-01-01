@@ -1,6 +1,7 @@
 import asyncio
 import pytest
 from kettu.exceptions import ParsingException
+from kettu.proxy import TrustedProxies
 from wolfsgi.asgi import Response, Application, Mapping
 from wolfsgi.asgi.hosts import TrustedHosts
 from wolfsgi.asgi.proxy import ProxyMiddleware
@@ -320,6 +321,9 @@ def test_errors_of_the_application_are_left_to_it():
         call(TrustedHosts(fail, hosts=("test",)), scope())
 
 
+ALL = TrustedProxies(x_host=1, x_port=1, x_prefix=1)
+
+
 def forward(app, given=None, **values):
     given = given or scope("/page")
     given["headers"] += [
@@ -348,13 +352,25 @@ def forward(app, given=None, **values):
     ({"host": "evil.test, example.com"}, "http://example.com/page"),
 ))
 def test_proxy_uri(headers, uri):
-    sent = forward(ProxyMiddleware(make_app("")), **headers)
+    sent = forward(ProxyMiddleware(make_app(""), ALL), **headers)
     assert sent[1]["body"].decode() == f" {uri}"
+
+
+def test_proxy_default():
+    """The client could send the headers that the proxy doesn't set."""
+    app = Recorder()
+    forward(ProxyMiddleware(app), scope("/page", raw_path=b"/page"), **{
+        "for": "1.1.1.1", "proto": "https", "host": "evil.com",
+        "port": "82", "prefix": "/evil"})
+    assert app.last("client", "scheme", "path", "raw_path") == (
+        ("1.1.1.1", 0), "https", "/page", b"/page")
+    headers, = app.last("headers")
+    assert [value for name, value in headers if name == b"host"] == [b"test"]
 
 
 def test_proxy_scope():
     app = Recorder()
-    proxy = ProxyMiddleware(app)
+    proxy = ProxyMiddleware(app, ALL)
     given = scope("/m/é", raw_path=b"/m/%C3%A9")
     values = {"for": "1.1.1.1, 2.2.2.2", "prefix": "/site"}
     forward(proxy, given, **values)
@@ -364,9 +380,9 @@ def test_proxy_scope():
     assert canonical["client"] == ("10.0.0.1", 5000)
     assert canonical["path"] == "/m/é"
 
-    forward(ProxyMiddleware(app, x_for=2), **values)
+    forward(ProxyMiddleware(app, TrustedProxies(x_for=2)), **values)
     assert app.last("client") == (("1.1.1.1", 0),)
-    forward(ProxyMiddleware(app, x_for=0), **values)
+    forward(ProxyMiddleware(app, TrustedProxies(x_for=0)), **values)
     assert app.last("client") == (("10.0.0.1", 5000),)
 
 
@@ -379,14 +395,15 @@ def test_proxy_websocket(proto):
 
 def test_proxy_then_mount():
     mounted = Recorder()
-    app = ProxyMiddleware(Mapping({"/m": mounted}))
+    app = ProxyMiddleware(Mapping({"/m": mounted}), ALL)
     forward(app, scope("/m/a"), prefix="/site")
     assert mounted.last("path", "root_path") == ("/site/m/a", "/site/m")
 
 
 def test_proxy_then_trusted_hosts():
     """The host that the proxy gives is the one checked."""
-    app = ProxyMiddleware(TrustedHosts(Recorder(), hosts=("example.com",)))
+    app = ProxyMiddleware(
+        TrustedHosts(Recorder(), hosts=("example.com",)), ALL)
     assert forward(app, host="example.com") == []
     assert forward(app, host="evil.test")[0]["status"] == 400
     assert forward(app, host="a@example.com")[0]["status"] == 400

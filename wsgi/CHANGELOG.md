@@ -32,6 +32,22 @@ the resolvers and the parsers are in
   `wolfsgi.wsgi.application`. The keys of the environ start with `wolfsgi.`
   too.
 
+**Proxies**
+
+- `ProxyMiddleware` takes a `TrustedProxies` of `kettu.proxy`, instead of
+  numbers: `ProxyMiddleware(app, x_for=2)` is replaced by
+  `ProxyMiddleware(app, TrustedProxies(x_for=2))`. This needs kettu 0.7.
+- **`X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Prefix` are ignored
+  by default**, without any warning: the URLs change if your proxy sets them.
+  Ask for those that it sets:
+  `ProxyMiddleware(app, TrustedProxies(x_host=1, x_port=1, x_prefix=1))` does as
+  before. A proxy that doesn't set them let those of the client through, that
+  could choose the host of the URLs.
+- The slash at the end of `X-Forwarded-Prefix` is ignored: with `/app/`, the
+  URLs started with `/app//`.
+- A malformed `X-Forwarded-Host` is answered with a 400. The `ParsingException`
+  was raised to the server. So is a malformed `Host` with a `X-Forwarded-Port`.
+
 **Request**
 
 - `request.context` is renamed `request.services`.

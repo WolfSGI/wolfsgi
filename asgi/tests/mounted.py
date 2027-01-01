@@ -4,6 +4,7 @@ The mounted applications know nothing of wolf.
 """
 import json
 from pathlib import Path
+from kettu.proxy import TrustedProxies
 from wolfsgi.asgi import FileWrapperResponse, Response, Application, Mapping
 from wolfsgi.asgi.hosts import TrustedHosts
 from wolfsgi.asgi.proxy import ProxyMiddleware
@@ -52,4 +53,6 @@ async def source(request):
     return FileWrapperResponse(Path(__file__))
 
 
-app = ProxyMiddleware(TrustedHosts(main, hosts=("127.0.0.1", "example.com")))
+app = ProxyMiddleware(
+    TrustedHosts(main, hosts=("127.0.0.1", "example.com")),
+    TrustedProxies(x_host=1, x_prefix=1))

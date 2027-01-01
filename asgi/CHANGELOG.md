@@ -17,3 +17,9 @@ one that has the sinks, that saw `/admin/x`.
 
 `FileWrapperResponse` reads the file by its `block_size`, and a parser that an
 application registers for `multipart/form-data` is used. Both were ignored.
+
+`ProxyMiddleware` takes a `TrustedProxies` of `kettu.proxy`, instead of numbers:
+`ProxyMiddleware(app, TrustedProxies(x_for=2))`. This needs kettu 0.7.
+`X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Prefix` are now ignored
+by default, without any warning: `TrustedProxies(x_host=1, x_port=1, x_prefix=1)`
+does as before. See [that of wolfsgi.wsgi](../wsgi/CHANGELOG.md).

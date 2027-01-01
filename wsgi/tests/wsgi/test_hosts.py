@@ -1,4 +1,5 @@
 import pytest
+from kettu.proxy import TrustedProxies
 from unittest.mock import Mock
 from webtest.app import TestRequest as EnvironBuilder
 from wolfsgi.wsgi import Application, Mapping, Request, Response
@@ -129,13 +130,34 @@ def test_errors_of_the_application_are_left_to_it():
 
 def test_forwarded_host():
     """`ProxyMiddleware` is outside: the host that it sets is checked."""
-    app = ProxyMiddleware(create_app())
+    app = ProxyMiddleware(create_app(), TrustedProxies(x_host=1))
     assert call(
         app, HTTP_HOST="backend",
         HTTP_X_FORWARDED_HOST="example.com") == (200, "http://example.com")
     assert call(
         app, HTTP_HOST="example.com",
         HTTP_X_FORWARDED_HOST="evil.com") == REFUSED
+
+
+@pytest.mark.parametrize("app", (create_app(), show_uri, Mock()))
+@pytest.mark.parametrize("variables", (
+    {"HTTP_X_FORWARDED_HOST": "a@example.com"},
+    {"HTTP_X_FORWARDED_HOST": "example.com:port"},
+    {"HTTP_HOST": "a@example.com", "HTTP_X_FORWARDED_PORT": "443"},
+))
+def test_malformed_with_proxy(app, variables):
+    """Whatever the application is: it is not called."""
+    status, _ = call(
+        ProxyMiddleware(app, TrustedProxies(x_host=1, x_port=1)), **variables)
+    assert status == 400
+    if isinstance(app, Mock):
+        app.assert_not_called()
+
+
+def test_errors_of_the_application_are_left_by_the_proxy():
+    app = ProxyMiddleware(Mock(side_effect=RuntimeError("An error.")))
+    with pytest.raises(RuntimeError):
+        call(app)
 
 
 def test_forwarded_host_is_not_read_without_proxy():

@@ -353,16 +353,19 @@ app.sinks["/v1"] = Mapping({"/blog": blog, "/wiki": wiki})
 ## Behind a proxy
 
 ```python
+from kettu.proxy import TrustedProxies
 from wolfsgi.asgi.hosts import TrustedHosts
 from wolfsgi.asgi.proxy import ProxyMiddleware
 
-asgi_app = ProxyMiddleware(TrustedHosts(app, hosts=("example.com",)))
+asgi_app = ProxyMiddleware(
+    TrustedHosts(app, hosts=("example.com",)), TrustedProxies(x_host=1))
 ```
 
 They take the arguments of those of `wolfsgi.wsgi`, and wrap any ASGI
 application. Their rules are the same: `ProxyMiddleware` is only safe behind a
-proxy that sets the `X-Forwarded-*` headers, and is outside. What differs with
-ASGI:
+proxy that sets the `X-Forwarded-*` headers, and is outside. Only
+`X-Forwarded-For` and `X-Forwarded-Proto` are read by default: ask for the
+others, as `x_host` here, if your proxy sets them. What differs with ASGI:
 
 - The WebSockets are checked too, and their scheme is `wss` behind `https`.
 - `X-Forwarded-Prefix` is added to the path, as the norm asks: the proxy has to
