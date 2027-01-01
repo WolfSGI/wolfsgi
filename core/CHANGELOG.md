@@ -48,6 +48,8 @@ too.
   the error of the request, a `HTTPError` included, and can give up. The
   others are closed as if nothing had failed. See
   `wolfsgi.core.container`.
+- `add_finisher` is removed from the responses. Use a service closed in
+  `Phase.AFTER_COMMIT`.
 - `PostOffice` sends the mails after the SQL commit, in `Phase.AFTER_COMMIT`,
   and doesn't send those of a request that failed. A `HTTPError` is a failure:
   return a response to refuse something and still send them.

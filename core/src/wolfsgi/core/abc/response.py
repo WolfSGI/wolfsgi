@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 from http import HTTPStatus
 from typing import Any
 from kettu.exceptions import HTTPError
@@ -17,11 +16,6 @@ class ResponseProtocol(ABC):
     @property
     @abstractmethod
     def cookies(self) -> Cookies: ...
-
-    @abstractmethod
-    def add_finisher(
-            self, task: Callable[["ResponseProtocol"], None]) -> None:
-        """Something to call once the response was sent."""
 
     @classmethod
     @abstractmethod

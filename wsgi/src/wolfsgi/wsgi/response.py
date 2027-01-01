@@ -9,7 +9,7 @@ from wolfsgi.wsgi.types import WSGICallable, WSGIEnviron, StartResponse
 
 
 class ClosingBody:
-    """What is sent of a response, that still has to be closed."""
+    """A part of a file, that the server closes even if it read nothing."""
 
     def __init__(self, blocks: Iterable[bytes], close: Callable[[], None]):
         self.blocks = blocks
@@ -22,25 +22,10 @@ class ClosingBody:
 class Response(BaseResponse, WSGICallable):
     """What a view returns. A WSGI server can call it as it is."""
 
-    def __iter__(self) -> Iterator[bytes]:
-        content = self.get_content()
-        if content is None:
-            yield from self.body
-        elif content:
-            yield content
-
-    def close(self):
-        """Close the body, then exhaust the list of finishers.
-
-        No error is handled here. An exception will cause the closing operation
-        to fail during iteration.
-        """
-        # A stream may not be finished, if the client left.
+    def close(self) -> None:
+        """Close the body, if it is a stream or a file."""
         if hasattr(self.body, "close"):
             self.body.close()
-        while self._finishers:
-            finisher = self._finishers.popleft()
-            finisher(self)
 
     def __call__(
         self, environ: WSGIEnviron, start_response: StartResponse
@@ -60,11 +45,12 @@ class Response(BaseResponse, WSGICallable):
             headers.append(("content-length", str(len(content))))
         start_response(status, headers)
 
-        if is_head:
-            return ClosingBody((), self.close)
-        if content is None:
-            return self
-        return ClosingBody((content,) if content else (), self.close)
+        if content is None and not is_head:
+            # The server closes it, even if the client leaves.
+            return self.body
+        self.close()
+        # A list: some servers send it faster than any other iterable.
+        return [] if is_head else [content]
 
 
 class FileWrapperResponse(BaseFileResponse, Response):
@@ -98,16 +84,7 @@ class FileWrapperResponse(BaseFileResponse, Response):
 
         start_response(f"{self.status.value} {self.status.phrase}", headers)
         if blocks is None:
-            return ClosingBody((), self.close)
-        if not self._finishers:
-            # As it is: the server recognizes its own wrapper.
-            return blocks
-
-        def close():
-            try:
-                if hasattr(blocks, "close"):
-                    blocks.close()
-            finally:
-                self.close()
-
-        return ClosingBody(blocks, close)
+            self.close()
+            return []
+        # As it is: the server recognizes its own wrapper.
+        return blocks

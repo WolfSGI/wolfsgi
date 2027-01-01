@@ -1,6 +1,5 @@
 import orjson
-from collections import deque
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from http import HTTPStatus
 from io import SEEK_CUR, SEEK_END
 from pathlib import Path
@@ -15,7 +14,6 @@ from kettu.types import HTTPCode
 from wolfsgi.core.abc.response import ResponseProtocol
 
 
-Finisher = Callable[[ResponseProtocol], None]
 BodyT = str | bytes | Iterator[bytes]
 HeadersT = Mapping[str, str] | Iterable[tuple[str, str]]
 
@@ -40,7 +38,6 @@ class BaseResponse(ResponseProtocol):
     status: HTTPStatus
     headers: ResponseHeaders
     body: BodyT | None
-    _finishers: deque[Finisher] | None
 
     def __init__(
         self,
@@ -54,13 +51,6 @@ class BaseResponse(ResponseProtocol):
         self.headers = ResponseHeaders()
         if headers is not None:
             self.headers.update(ResponseHeaders(headers))
-        self._finishers = None
-
-    def add_finisher(self, task: Finisher):
-        if self._finishers is None:
-            self._finishers = deque([task])
-        else:
-            self._finishers.append(task)
 
     @property
     def cookies(self) -> Cookies:

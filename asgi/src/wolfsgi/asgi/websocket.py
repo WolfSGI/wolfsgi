@@ -25,8 +25,7 @@ a message for instance::
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection
 from wolfsgi.asgi.request import ClientDisconnected, Request
 from wolfsgi.asgi.response import Response
-from wolfsgi.asgi.sending import (
-    close_response, encode_headers, send_response)
+from wolfsgi.asgi.sending import encode_headers, send_response
 from wolfsgi.asgi.types import Message, Receive, Send
 
 
@@ -109,11 +108,8 @@ async def answer_websocket(
         except ClientDisconnected:
             code = None
         finally:
-            try:
-                if code is not None:
-                    await send(close_message(code))
-            finally:
-                await close_response(response)
+            if code is not None:
+                await send(close_message(code))
         return
 
     if "websocket.http.response" not in (

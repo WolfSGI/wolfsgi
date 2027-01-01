@@ -60,8 +60,8 @@ A missing service is an error, unless a default is given:
 `request.get(User, default=None)`.
 
 Outside of the binding, `request.get` raises a `RuntimeError`. This concerns
-the `on_request` event, which comes before, and what is read after the
-response: a stream or a finisher. See
+the `on_request` event, which comes before, and a stream, which is
+read after the response. See
 [streaming a response](../../core/docs/services.md#streaming-a-response).
 
 ### The body

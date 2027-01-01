@@ -7,7 +7,6 @@ def call(response, method="GET"):
     start_response = Mock()
     result = response({"REQUEST_METHOD": method}, start_response)
     body = b"".join(result)
-    result.close()
     return dict(start_response.call_args.args[1]), body
 
 
@@ -49,11 +48,7 @@ def test_content_length_of_a_head():
 
 
 @pytest.mark.parametrize("body", ("abc", iter([b"abc"])))
-def test_content_length_and_finishers(body):
+def test_headers_are_left_untouched(body):
     response = Response(200, body=body)
-    finisher = Mock()
-    response.add_finisher(finisher)
     call(response)
-    finisher.assert_called_once_with(response)
-    # The response is left untouched: it can be sent again.
     assert "Content-Length" not in response.headers

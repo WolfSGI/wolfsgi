@@ -81,16 +81,3 @@ def test_file_wrapper_response_without_body():
     body = FileWrapperResponse(file, 304)({}, start_response)
     assert list(body) == []
     start_response.assert_called_once_with("304 Not Modified", [])
-
-
-@pytest.mark.parametrize("method", ("GET", "HEAD"))
-def test_file_wrapper_response_finishers(method):
-    response = FileWrapperResponse(BytesIO(b"content"))
-    assert isinstance(response, Response)
-    finisher = Mock()
-    response.add_finisher(finisher)
-    body = response({"REQUEST_METHOD": method}, Mock())
-    assert b"".join(body) == (b"content" if method == "GET" else b"")
-    finisher.assert_not_called()
-    body.close()
-    finisher.assert_called_once_with(response)

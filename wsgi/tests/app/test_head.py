@@ -75,21 +75,23 @@ def test_head_refused_by_a_requirement(app):
     assert call(app, "HEAD")[0] == call(app, "GET")[0] == 406
 
 
-def test_head_closes_the_response(app):
-    finished = []
+def test_head_closes_the_stream(app):
+    class Stream:
+        closed = False
 
-    def not_read():
-        raise AssertionError
-        yield
+        def __iter__(self):
+            return self
 
-    @app.resolver.router.register("/")
-    def view(request):
-        response = Response(200, body=not_read())
-        response.add_finisher(finished.append)
-        return response
+        def __next__(self):
+            raise AssertionError
 
+        def close(self):
+            self.closed = True
+
+    body = Stream()
+    app.resolver.router.register("/")(lambda request: Response(200, body))
     assert call(app, "HEAD") == (200, {}, b"")
-    assert len(finished) == 1
+    assert body.closed
 
 
 def test_head_does_not_open_the_file(app, tmp_path, monkeypatch):

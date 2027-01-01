@@ -12,7 +12,7 @@ from wolfsgi.core.response import (
     BaseFileResponse, BaseResponse, read_part)
 from wolfsgi.asgi.events import EventStream
 from wolfsgi.asgi.request import Request
-from wolfsgi.asgi.threads import in_thread, is_async
+from wolfsgi.asgi.threads import in_thread
 from wolfsgi.asgi.types import Receive, Send
 
 
@@ -107,21 +107,6 @@ async def send_blocks(
         writing.result()  # Its error, if any.
 
 
-async def close_response(response: BaseResponse) -> None:
-    """The same as `Response.close`, for finishers that are async or not.
-
-    Those that are not can block: they run in a thread.
-    """
-    if hasattr(response.body, "close"):
-        await in_thread(response.body.close)
-    while response._finishers:
-        finisher = response._finishers.popleft()
-        if is_async(finisher):
-            await finisher(response)
-        else:
-            await in_thread(finisher, response)
-
-
 async def send_response(
         response: BaseResponse, request: Request, receive: Receive, send: Send
 ) -> None:
@@ -162,4 +147,6 @@ async def send_response(
             content = b""
         await send({"type": "http.response.body", "body": content})
     finally:
-        await close_response(response)  # After the last byte.
+        # After the last byte. A file was closed once read, but not for a HEAD.
+        if hasattr(response.body, "close"):
+            await in_thread(response.body.close)

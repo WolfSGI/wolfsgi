@@ -106,7 +106,6 @@ class FastResponse(Response):
         self.status = HTTPStatus(status)
         self.body = body
         self.given = headers or ()
-        self._finishers = None
 
     @cached_property
     def headers(self):
@@ -115,7 +114,6 @@ class FastResponse(Response):
     def __call__(self, environ, start_response):
         if (
             "headers" in self.__dict__
-            or self._finishers
             or not isinstance(self.body, bytes)
             or environ["REQUEST_METHOD"] == "HEAD"
         ):
@@ -124,7 +122,7 @@ class FastResponse(Response):
         start_response(f"{self.status.value} {self.status.phrase}", [
             *(given.items() if isinstance(given, Mapping) else given),
             ("content-length", str(len(self.body)))])
-        return (self.body,)
+        return [self.body]
 ```
 
 A view can return it, and it can be the `response_cls` of an application. The
@@ -286,8 +284,8 @@ assert answer.headers["Content-Range"] == "bytes */6"
   same. Give an ETag that is not weak, or a `Last-Modified`: if they have
   changed, the whole file is sent.
 - The `Accept-Ranges` header decides. A `Path` has `bytes`. With `none`, the
-  file is always sent whole: do it if a finisher counts the downloads or
-  deletes the file, as a client can ask for several parts.
+  file is always sent whole: do it if the view counts the downloads, as a
+  client can ask for several parts.
 - An open file is always sent whole, as its content is often made for each
   request. If it is always the same, give it `Accept-Ranges: bytes`.
 - Several parts that don't touch give the whole file.
@@ -316,28 +314,62 @@ The Content-Type is not guessed. For the static files of a site, use
 
 ### After the response
 
-`add_finisher` registers something to call once the response was sent. It
-receives the response:
+There is nothing to register on a response, as what has to be done later depends
+on something else:
+
+- **Closing what the body uses**, such as a file or a connection: the server
+  calls `close()` on the body, if it has one, even if the client left. For a
+  generator that has started, this runs its `finally`.
+- **Doing something once the data is saved**, such as calling another
+  application: use a service closed in
+  [`Phase.AFTER_COMMIT`](../../core/docs/services.md#the-closing-phases), as
+  below.
+- **A task that is long, or that must not be lost**: use a queue.
+
+This service keeps some functions, and calls them after the SQL commit:
 
 ```python
-sent = []
+from contextlib import contextmanager
+from wolfsgi.core.container import Phase, closing
 
 
-@route("/slow")
-def slow(request):
-    response = Response.html("Accepted", status=202)
-    response.add_finisher(lambda response: sent.append(response.status))
-    return response
+class AfterCommit(list):
+    """What to call once the data is saved."""
 
 
-client.get("/slow")
-assert sent == [202]
+@closing(Phase.AFTER_COMMIT)
+@contextmanager
+def after_commit():
+    tasks = AfterCommit()
+    yield tasks
+    # Not reached if the request, or its commit, has failed.
+    for task in tasks:
+        task()
+
+
+app.services.register_factory(AfterCommit, after_commit)
+accounts = []
+
+
+@route("/register/{name}", methods=["POST"])
+def register(request):
+    name = request.route.params["name"]
+    request.get(AfterCommit).append(lambda: accounts.append(name))
+    if name == "admin":
+        raise HTTPError(400, "This name is taken.")
+    return Response.redirect("/welcome")
+
+
+client.post("/register/ana", status=303)
+client.post("/register/admin", status=400)
+assert accounts == ["ana"]
 ```
 
-The finishers are called in the order in which they were added. The client has
-its answer, but the worker of the server is still busy, and the services are
-closed. An error there can't change the response anymore. For a long or an
-important task, use a queue.
+If a task raises an error, the client receives a 500, **but the data is already
+saved**: it must be possible to run the task again. The client waits for the
+tasks. If it must not, give them to a `ThreadPoolExecutor`, with
+`executor.submit(task)`. Their errors are then hidden, unless they log them, and
+those that are not finished are lost if the server is killed.
 
 ## API
 
@@ -374,11 +406,10 @@ important task, use a queue.
 | `headers`  | a `ResponseHeaders` of kettu |
 | `cookies`  | the same as `headers.cookies`. `cookies.set(name, value, **options)` adds one |
 
-- `add_finisher(task)`: call `task(response)` once the response was sent.
-
 - `get_content()`: the whole body in bytes, or `None` for a stream.
 
-- `close()`: close the body, then call the finishers. The server does it.
+- `close()`: close the body, if it is a stream or a file that is not sent: for a
+  HEAD, or a status without a body. Otherwise, the server closes it.
 
 A response is a WSGI application: it is called with `environ` and
 `start_response`. For a HEAD, it sends its headers without its body.

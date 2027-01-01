@@ -168,21 +168,16 @@ def test_bytesio():
     assert file.closed
 
 
-@pytest.mark.parametrize("finishers", (0, 1))
-def test_part_is_closed(path, monkeypatch, finishers):
+def test_part_is_closed(path, monkeypatch):
     """Even if the client left before the first block."""
     file = path.open("rb")
     monkeypatch.setattr(type(path), "open", lambda self, mode: file)
     response = FileWrapperResponse(path)
-    finisher = Mock()
-    for _ in range(finishers):
-        response.add_finisher(finisher)
     body = response(
         {"REQUEST_METHOD": "GET", "HTTP_RANGE": "bytes=0-1"}, Mock())
     assert not file.closed
     body.close()
     assert file.closed
-    assert finisher.call_count == finishers
 
 
 def test_part_of_a_missing_file(path):
@@ -218,25 +213,19 @@ def test_open_file_is_whole_by_default(path):
 
 
 @pytest.mark.parametrize("method, status", (("HEAD", 200), ("GET", 304)))
-@pytest.mark.parametrize("finishers", (0, 1))
-def test_open_file_without_a_body(path, method, status, finishers):
+def test_open_file_without_a_body(path, method, status):
     file = path.open("rb")
     response = FileWrapperResponse(file, status)
-    for _ in range(finishers):
-        response.add_finisher(Mock())
     received, headers, body = send(response, method)
     assert (received, body) == (status, b"")
     assert file.closed
 
 
 @pytest.mark.parametrize("asked", ("", "bytes=0-1"))
-@pytest.mark.parametrize("finishers", (0, 1))
-def test_open_file_when_the_client_leaves(path, asked, finishers):
+def test_open_file_when_the_client_leaves(path, asked):
     """Before the first block, with the wrapper of wsgiref."""
     file = path.open("rb")
     response = FileWrapperResponse(file, headers={"Accept-Ranges": "bytes"})
-    for _ in range(finishers):
-        response.add_finisher(Mock())
     body = response({"REQUEST_METHOD": "GET", "HTTP_RANGE": asked}, Mock())
     assert not file.closed
     body.close()

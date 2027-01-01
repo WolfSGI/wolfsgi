@@ -61,6 +61,13 @@ the resolvers and the parsers are in
   `block_size` is given by name.
 - A response without a body is empty. It used to have the description of its
   status.
+- `response.add_finisher` is removed, and nothing replaces it on the response.
+  For something to do once the data is saved, use a service closed in
+  `Phase.AFTER_COMMIT`: see
+  [after the response](docs/response.md#after-the-response).
+- A whole body is sent as a list, that granian sends faster. A response can't be
+  iterated anymore: what it returns when it is called can. Its `close()` only
+  closes the body, and the server calls that of the body itself.
 
 **HTTP sessions and authorization**
 

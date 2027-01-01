@@ -77,9 +77,9 @@ SQL sessions, sync and async, are those of
   `FileWrapperResponse` of a `Path` answers with a 206 or a 416, unless it has
   `Accept-Ranges: none`. So does an open file that has `Accept-Ranges: bytes`. The file is read in a thread, and closed when the
   client leaves.
-- **What follows the response is a finisher**: `response.add_finisher(func)`.
-  An `async def` one runs in the loop, a `def` one in a thread, one after the
-  other. The services are closed by then.
+- **What has to be done once the data is saved is a service** closed in
+  `Phase.AFTER_COMMIT`, as
+  [with `wolfsgi.wsgi`](../wsgi/docs/response.md#after-the-response).
 - **A WebSocket is a GET** whose view returns a `WebSocketResponse`. The
   middlewares, the HTTP session and the user are those of any request, and a
   `HTTPError` refuses the connection. The conversation starts once the services

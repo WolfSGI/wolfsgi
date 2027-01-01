@@ -92,78 +92,6 @@ def test_response_cookies():
     assert response.cookies is response.headers.cookies
 
 
-def test_finishers():
-    from collections import deque
-
-    response = Response()
-    assert response._finishers is None
-    assert response.close() is None
-
-    task = Mock()
-    response.add_finisher(task)
-    assert response._finishers is not None
-    assert isinstance(response._finishers, deque)
-    assert len(response._finishers) == 1
-    assert task.called is False
-
-    response.close()
-    assert task.called is True
-    assert task.assert_called_with(response) is None
-
-
-def test_finishers_order():
-    calls = []
-
-    def tasker(num):
-        def task(response):
-            calls.append(num)
-        return task
-
-    response = Response()
-    response.add_finisher(tasker(1))
-    response.add_finisher(tasker(2))
-    response.add_finisher(tasker(3))
-    response.close()
-
-    assert calls == [1, 2, 3]
-
-    response.add_finisher(tasker(3))
-    response.add_finisher(tasker(2))
-    response.add_finisher(tasker(1))
-    response.close()
-    assert calls == [1, 2, 3, 3, 2, 1]
-
-
-def test_exception_finisher():
-
-    calls = []
-
-    def tasker(num):
-        def task(response):
-            if num == 2:
-                raise RuntimeError('I do not want a 2')
-            calls.append(num)
-        return task
-
-    response = Response()
-    response.add_finisher(tasker(1))
-    response.add_finisher(tasker(2))
-    response.add_finisher(tasker(3))
-
-    with pytest.raises(RuntimeError):
-        response.close()
-
-    assert calls == [1]
-    assert len(response._finishers) == 1  # tasker(3) never popped.
-
-    # We can resume by calling close again.
-    # Note that the task responsible for the exception is lost at
-    # thus point.
-    response.close()
-    assert calls == [1, 3]
-    assert len(response._finishers) == 0
-
-
 @pytest.mark.parametrize("create", (
     lambda headers: Response(200, "body", headers),
     lambda headers: Response.json({}, headers=headers),
@@ -199,7 +127,6 @@ def test_stream_is_closed_with_the_response(read):
             calls.append("stream")
 
     response = Response(200, body=stream())
-    response.add_finisher(lambda response: calls.append("finisher"))
     result = response({}, Mock())
     blocks = iter(result)
     for _ in range(read):
@@ -208,4 +135,32 @@ def test_stream_is_closed_with_the_response(read):
 
     # The server does it, even if the client left.
     result.close()
-    assert calls == ["stream", "finisher"]
+    assert calls == ["stream"]
+
+
+class Stream:
+    """A body that is closed, but never read."""
+    closed = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        raise AssertionError
+
+    def close(self):
+        self.closed += 1
+
+
+@pytest.mark.parametrize("method, status", (("HEAD", 200), ("GET", 204)))
+def test_stream_that_is_not_sent(method, status):
+    """Nothing is left to close for the server."""
+    body = Stream()
+    result = Response(status, body)({"REQUEST_METHOD": method}, Mock())
+    assert b"".join(result) == b""
+    assert body.closed == 1
+
+
+def test_whole_content_is_a_list():
+    """Some servers, like granian, send it faster."""
+    assert Response(200, "text")({}, Mock()) == [b"text"]

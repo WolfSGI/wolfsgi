@@ -1,7 +1,6 @@
 from typing import Any
 from types import TracebackType
 from collections.abc import MutableMapping, Sequence, Iterable, Callable
-from wolfsgi.core.abc.response import ResponseProtocol
 from kettu.types import StatusCode
 
 
@@ -17,4 +16,3 @@ StartResponse = Callable[
     Callable[[bytes], None] | None,
 ]
 WSGICallable = Callable[[WSGIEnviron, StartResponse], Iterable[bytes]]
-Finisher = Callable[[ResponseProtocol], None]

@@ -420,7 +420,6 @@ def test_bodies(app, tmp_path):
     register = app.resolver.router.register
     file = tmp_path / "file"
     file.write_bytes(b"f" * 200_000)
-    finished = []
 
     async def async_blocks():
         yield b"a"
@@ -428,9 +427,7 @@ def test_bodies(app, tmp_path):
 
     @register("/async")
     async def async_stream(request):
-        response = Response(200, async_blocks())
-        response.add_finisher(finished.append)
-        return response
+        return Response(200, async_blocks())
 
     @register("/sync")
     async def sync_stream(request):
@@ -440,53 +437,11 @@ def test_bodies(app, tmp_path):
     async def send_file(request):
         return FileWrapperResponse(file)
 
-    assert call(app, path="/async").text == "ab" and len(finished) == 1
+    assert call(app, path="/async").text == "ab"
     assert call(app, path="/sync").text == "ab"
     response = call(app, path="/file")
     assert response.content == file.read_bytes()
     assert response.headers["content-length"] == "200000"
-
-
-def test_finishers(app, view):
-    """They run in their order, once everything is sent."""
-    log = []
-
-    def in_a_thread(response):
-        with pytest.raises(RuntimeError):
-            asyncio.get_running_loop()
-        log.append("sync")
-
-    async def in_the_loop(response):
-        await asyncio.sleep(0)
-        log.append("async")
-
-    @view
-    async def with_finishers(request):
-        response = Response(200, "text")
-        for finisher in (in_the_loop, in_a_thread, in_the_loop):
-            response.add_finisher(finisher)
-        return response
-
-    @app.resolver.router.register("/chat")
-    async def chat(request):
-        async def talk(socket):
-            log.append("talk")
-        response = WebSocketResponse(talk)
-        response.add_finisher(in_the_loop)
-        return response
-
-    async def receive():
-        return {"type": "websocket.connect"}
-
-    async def send(message):
-        log.append(message["type"])
-
-    asyncio.run(app(scope(), receive, send))
-    assert log == [
-        "http.response.start", "http.response.body", "async", "sync", "async"]
-    log.clear()
-    asyncio.run(app(scope(type="websocket", path="/chat"), receive, send))
-    assert log == ["websocket.accept", "talk", "websocket.close", "async"]
 
 
 def scope(**values):
