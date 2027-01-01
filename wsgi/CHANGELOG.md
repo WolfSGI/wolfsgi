@@ -108,8 +108,7 @@ the resolvers and the parsers are in
   each restart.
 - `app.errors` has the answers of an application to the errors, by type:
   `@app.errors.register(IntegrityError)`, or by status:
-  `@app.errors.register(404)`, or by family of statuses:
-  `@app.errors.register("4**")` or `"41*"`. A handler receives the request and
+  `@app.errors.register(404)`. A handler receives the request and
   the error, once the services are closed. The types are in
   `app.errors.types`, the statuses in `app.errors.statuses`, and
   `404 in app.errors` tells if one is registered. Without any, nothing changes:

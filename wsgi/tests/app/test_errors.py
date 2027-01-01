@@ -240,21 +240,8 @@ def test_handler_of_http_error():
     (ParsingException(), (Exception, 500), None),
     (KeyError(), (Exception, 500), None),
     (HTTPError(500), (Exception, 500), 500),
-    # The families of statuses, whatever the order of the registration.
-    (HTTPError(418), (HTTPError, "4**", "41*", 418), 418),
-    (HTTPError(418), (HTTPError, "4**", "41*"), "41*"),
-    (HTTPError(418), ("41*", "4**", HTTPError), "41*"),
-    (HTTPError(404), (HTTPError, "4**", "41*"), "4**"),
-    (HTTPError(503), (HTTPError, "4**"), HTTPError),
-    (Gone(410), ("41*", Gone), Gone),
-    (HTTPConstraintError("", 409), ("4**", HTTPConstraintError), "4**"),
-    (ParsingException(), ("4**", ValueError), "4**"),
-    (ParsingException(), ("4**", ParsingException), ParsingException),
-    (ContentTooLarge(""), ("41*", "40*"), "41*"),
     # A status that HTTP doesn't know.
-    (Unlisted(520), ("5**", "52*"), "52*"),
-    (Unlisted(530), ("5**", "52*"), "5**"),
-    (KeyError(), ("5**", "50*"), None),
+    (Unlisted(520), (500, 520), 520),
 ))
 def test_find(error, registered, expected):
     handlers = ErrorHandlers()
@@ -274,24 +261,36 @@ def test_statuses_are_apart(status):
     assert handlers.for_status(HTTPStatus.NOT_FOUND) == "status"
 
 
+def test_another_rule():
+    """`for_status` is for the expected errors, and for the others."""
+    class Nearest(ErrorHandlers):
+        def for_status(self, status):
+            return super().for_status(status // 100 * 100)
+
+    handlers = Nearest(statuses={"400": 4, "500": 5})
+    assert handlers.find(HTTPError(404)) == 4
+    assert handlers.find(ContentTooLarge("")) == 4
+    assert handlers.unexpected == 5
+
+
 def test_contains():
     """What is registered, and not all that it answers to."""
-    handlers = ErrorHandlers({LookupError: 1}, {"404": 1, "5**": 1})
-    for key in (LookupError, 404, "404", HTTPStatus.NOT_FOUND, "5**"):
+    handlers = ErrorHandlers({LookupError: 1}, {"404": 1})
+    for key in (LookupError, 404, "404", HTTPStatus.NOT_FOUND):
         assert key in handlers
-    for key in (KeyError, Exception, 500, "50*", "4**"):
+    for key in (KeyError, Exception, 500):
         assert key not in handlers
 
 
 def test_merge():
-    common = ErrorHandlers({KeyError: 1}, {"404": 1, "4**": 1})
+    common = ErrorHandlers({KeyError: 1}, {"404": 1, "500": 1})
     mine = ErrorHandlers({OSError: 2}, {"404": 2})
     merged = common | mine
     assert merged.types == {KeyError: 1, OSError: 2}
-    assert merged.statuses == {"404": 2, "4**": 1}
+    assert merged.statuses == {"404": 2, "500": 1}
     # The merged ones are left as they were.
     assert common.types == {KeyError: 1}
-    assert common.statuses == {"404": 1, "4**": 1}
+    assert common.statuses == {"404": 1, "500": 1}
     same = common
     common |= mine
     assert common is same
@@ -345,30 +344,6 @@ def test_handler_of_500():
     assert get(app).status_int == 503
     assert announced == [error]
     assert get(app, "/unknown").status_int == 404
-
-
-@pytest.mark.parametrize("family", ("50*", "5**"))
-def test_family_of_500(family):
-    """Those that nobody expected too: before `Exception`, after 500."""
-    error = RuntimeError()
-    app, announced = failing(error)
-    app.errors.register(Exception)(answer(502))
-    app.errors.register(family)(answer(503))
-    assert get(app).status_int == 503
-    app.errors.register(500)(answer(504))
-    assert get(app).status_int == 504
-    assert announced == [error, error]
-
-
-def test_merged_families():
-    """The closest family prevails, then `mine`."""
-    common = ErrorHandlers(
-        statuses={"40*": answer(422), "4**": answer(410)})
-    mine = ErrorHandlers(statuses={"4**": answer(418)})
-    app, _ = failing(HTTPError(403), errors=common | mine)
-    assert get(app).status_int == 422
-    app, _ = failing(HTTPError(429), errors=common | mine)
-    assert get(app).status_int == 418
 
 
 def test_merged_statuses():

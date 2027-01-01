@@ -11,10 +11,6 @@ plain text. An application has its own answers, by type of error or by status::
     def not_found(request, error):
         return Response.html(NOT_FOUND, status=404)
 
-    @app.errors.register("4**")
-    def refused(request, error):
-        return Response.html(REFUSED, status=getattr(error, "status", 400))
-
 They are called once the services of the request are closed: the SQL session
 is already rolled back. This is why they are also given the errors of the
 services that fail while closing, such as a refused SQL commit.
@@ -46,10 +42,9 @@ WITH_STATUS = (HTTPError, HTTPConstraintError)
 class ErrorHandlers:
     """Some handlers, by type of error in `types`, by status in `statuses`.
 
-    The keys of `statuses` are texts: "404", or a family as below.
+    The keys of `statuses` are texts, such as "404".
     A status is for all the errors that lead to it: 400 has the `HTTPError` and
     the `HTTPConstraintError` of this status, and the `ParsingException`.
-    A family of statuses is a text, where a star is a digit: "41*" or "4**".
 
     `common | mine` has the handlers of both: `mine` comes first.
     """
@@ -65,9 +60,9 @@ class ErrorHandlers:
         self.statuses = dict(statuses or {})
 
     def __contains__(self, error: type[Exception] | HTTPCode | str) -> bool:
-        """If this very type, status or family is registered.
+        """If this very type or status is registered.
 
-        `find` also follows the inheritance and the families.
+        `find` also follows the inheritance.
         """
         if isinstance(error, type):
             return error in self.types
@@ -87,7 +82,7 @@ class ErrorHandlers:
         return self
 
     def register(self, error: type[Exception] | HTTPCode | str | int):
-        """For a type of error, a status or a family of statuses."""
+        """For a type of error or a status."""
         def add(handler: Handler) -> Handler:
             if isinstance(error, type):
                 self.types[error] = handler
@@ -97,16 +92,12 @@ class ErrorHandlers:
         return add
 
     def for_status(self, status: HTTPCode) -> Handler | None:
-        """The handler of a status, or of its closest family.
+        """The handler of this very status.
 
-        For a 418: 418, then "41*", then "4**".
+        Override it for another rule: `FamilyErrorHandlers`, an example in
+        the documentation of the nodes, also has "41*" and "4**".
         """
-        code = str(status)
-        return (
-            self.statuses.get(code)
-            or self.statuses.get(f"{code[:2]}*")
-            or self.statuses.get(f"{code[0]}**")
-        )
+        return self.statuses.get(str(status))
 
     def find(self, error: Exception) -> Handler | None:
         """The handler of the closest type, from the error to its parents.
