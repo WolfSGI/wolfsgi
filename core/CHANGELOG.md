@@ -66,6 +66,11 @@ too.
 - The phases don't concern what a middleware saves, before the services are
   closed: the HTTP session, or the transaction of the `transaction` module.
 
+- The container of a request has the `register_local_factory` of svcs: it
+  doesn't replace a service that was already given. Use `register_local_value`.
+- `SessionAuthenticator.remember` doesn't give the `Source` of the user as a
+  service anymore. It was only there during the request of the login.
+
 **Resolvers**
 
 - `register`, in the registries of the contexts and the views, takes `methods`
@@ -93,6 +98,10 @@ too.
 
 **Parsers and cookies**
 
+- `BodyParser` raises the `ContentTooLarge` and the `ParsingException` of kettu,
+  not a `HTTPError`. The answers are the same 413 and 400, but the handlers that
+  an application has for these types are now used, as on an ASGI server. An
+  unknown Content-Type and a refused charset are still a `HTTPError`.
 - The `content_type` of an uploaded file is a string, not bytes.
 - `wolfsgi.core` requires kettu 0.6. A `%` in the value of a cookie is
   written `%25`: if you encoded your values before giving them to

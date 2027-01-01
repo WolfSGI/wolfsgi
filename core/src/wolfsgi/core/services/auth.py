@@ -59,6 +59,3 @@ class SessionAuthenticator(BaseAuthenticator):
         # someone who would then be logged in too.
         session.renew()
         request.services.register_local_value(User, user)
-        if source_id:
-            request.services.register_local_value(
-                Source, self.sources[source_id])

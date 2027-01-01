@@ -230,7 +230,6 @@ session.save()
 | `samesite`      | `SameSite.lax` | of `http_session.cookie` |
 | `domain`        | `None`   | only the host that gave the cookie receives it. A domain shares it with all its subdomains |
 | `digest`        | `"sha1"` | the algorithm of the signature |
-| `save_new_empty`| `False`  | save a new HTTP session even if nothing is in it |
 
 ## `NoAnonymous` and `Protected`
 

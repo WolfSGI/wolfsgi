@@ -1,7 +1,6 @@
 from pathlib import Path
 from dataclasses import dataclass
-from annotated_types import Len
-from typing import NewType, Annotated, Iterable
+from typing import NewType, Iterable
 from vernacular import Translations, translations
 from vernacular.translate import Translator
 from wolfsgi.core.request import BaseRequest
@@ -14,7 +13,7 @@ Locale = NewType("Locale", str)
 @dataclass(kw_only=True)
 class TranslationService(Installable):
     translations: Translations
-    accepted_languages: Annotated[list[str], Len(min_length=1)]
+    accepted_languages: list[str]
     default_domain: str = "default"
 
     @classmethod

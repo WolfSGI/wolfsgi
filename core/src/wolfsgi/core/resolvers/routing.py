@@ -14,7 +14,6 @@ from . import APIView, URIResolver
 
 
 METHODS = frozenset(get_args(HTTPMethod))
-MatchedRoute  # Exposed.
 
 
 def get_endpoints(

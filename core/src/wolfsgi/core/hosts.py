@@ -2,7 +2,7 @@ class BaseTrustedHosts:
     """Answer a 400 to the requests sent to an unknown host.
 
     The client chooses the host, and it ends up in the absolute URLs, like
-    those of `request.url_for`. This wraps any WSGI application::
+    those of `request.url_for`. This wraps any application::
 
         app = TrustedHosts(app, hosts=("example.com", ".example.org"))
 
@@ -10,8 +10,8 @@ class BaseTrustedHosts:
     lowercase and without a port: any port is accepted. An IPv6 address keeps
     its brackets.
 
-    A request without a `Host` header is checked with the `SERVER_NAME`, used
-    for its URLs.
+    A request without a `Host` header is checked with the name of the server,
+    used for its URLs.
 
     `X-Forwarded-Host` is not read here. `ProxyMiddleware` replaces the host
     with it, and has to be outside, for this host to be the one checked::

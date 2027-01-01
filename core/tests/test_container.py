@@ -112,8 +112,6 @@ def test_local_value(registry):
         # svcs would create one, at each request.
         assert container._lazy_local_registry is None
 
-        container.register_local_factory(First, lambda: "made")
-        assert container.get(First) == "made"
         container.register_local_value(First, "given again")
         assert container.get(First) == "given again"
 
@@ -128,6 +126,7 @@ def test_local_value_with_options(registry):
     ping = Mock()
     value = Mock(__enter__=Mock(return_value="entered"), __exit__=Mock())
     with RequestContainer(registry) as container:
+        container.register_local_value(First, "replaced")
         container.register_local_value(First, value, enter=True, ping=ping)
         assert container.get(First) == "entered"
     value.__exit__.assert_called_once()

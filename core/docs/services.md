@@ -600,10 +600,8 @@ component that asks for them works on [an ASGI server](../../asgi/README.md) too
 
 `request.services`: the container of a request, a `svcs.Container`.
 
-- `register_local_value(cls, value)`: give a service to this request only. This
-  is what a middleware uses.
-- `register_local_factory(cls, factory)`: the same, with a factory. The service
-  is replaced even if it was already given.
+- `register_local_value(cls, value)`: give a service to this request only, even
+  if it was already given. This is what a middleware uses.
 - `registry`: the registry of the application.
 
 ### `wolfsgi.core.container`

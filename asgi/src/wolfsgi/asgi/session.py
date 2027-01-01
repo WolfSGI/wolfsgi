@@ -56,8 +56,6 @@ class HTTPSession(BaseHTTPSession):
             request.services.register_local_value(Session, session)
             response = await handler(request, *args, **kwargs)
 
-            if session.new and self.save_new_empty:
-                session.save()
             if await session.persist():
                 # Not if it is unused, or new and empty.
                 self.set_cookie(request, response, session)

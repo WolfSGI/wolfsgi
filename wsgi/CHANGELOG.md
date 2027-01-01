@@ -49,6 +49,11 @@ the resolvers and the parsers are in
   attribute of the class. Give your own class to the application, with
   `Application(request_cls=MyRequest)`.
 
+**HTTP session**
+
+- `HTTPSession` has no `save_new_empty` option anymore: a new HTTP session is
+  only saved if something is in it.
+
 **Response**
 
 - `Response.to_json(200, data)` is replaced by `Response.json(data)`.

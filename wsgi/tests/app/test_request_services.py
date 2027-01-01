@@ -2,12 +2,13 @@ import pytest
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from threading import Barrier
+from autorouting import MatchedRoute
 from kettu.datastructures import Data
 from kettu.headers import Cookies, Query
 from svcs import Container, Registry
 from svcs.exceptions import ServiceNotFoundError
 from wolfsgi.core.request import register_request_services
-from wolfsgi.core.resolvers.routing import MatchedRoute, RouteResolver
+from wolfsgi.core.resolvers.routing import RouteResolver
 from wolfsgi.wsgi import Application, Request, Response
 
 

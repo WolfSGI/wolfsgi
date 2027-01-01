@@ -80,27 +80,24 @@ def test_session_expired_cookie():
 
 
 @pytest.mark.parametrize(
-        "known, save_new_empty, change, status, saved, sent", (
+        "known, change, status, saved, sent", (
     # A new session is only kept if there is something in it.
-    (False, False, False, 200, False, False),
-    (False, True, False, 200, True, True),
-    (False, False, True, 200, True, True),
+    (False, False, 200, False, False),
+    (False, True, 200, True, True),
     # The cookie of a known one is renewed, since it is read.
-    (True, False, False, 200, False, True),
-    (True, True, False, 200, False, True),
-    (True, False, True, 200, True, True),
+    (True, False, 200, False, True),
+    (True, True, 200, True, True),
     # An error page is a response like any other.
-    (False, False, True, 400, True, True),
-    (True, False, True, 400, True, True),
-    (False, False, False, 400, False, False),
+    (False, True, 400, True, True),
+    (True, True, 400, True, True),
+    (False, False, 400, False, False),
 ))
 def test_session_persistence(
-        known, save_new_empty, change, status, saved, sent):
+        known, change, status, saved, sent):
     store = Mock(TTL=None)
     store.get.return_value = {}
     middleware = HTTPSession(
-        store=store, secret="s3cr3t", salt="p3pp3r",
-        save_new_empty=save_new_empty)
+        store=store, secret="s3cr3t", salt="p3pp3r")
 
     cookies = None
     if known:
@@ -210,10 +207,15 @@ def test_session_cookie_domain(options, expected):
     """Without a domain, the subdomains don't receive the cookie."""
     middleware = HTTPSession(
         store=Mock(TTL=None), secret="s3cr3t", salt="p3pp3r",
-        save_new_empty=True, **options)
+        **options)
     request = Mock(cookies=None, domain="www.example.com", root_path="")
-    response = middleware(
-        lambda request: Mock(status=200, cookies={}))(request)
+
+    def view(request):
+        (_, session), _ = request.services.register_local_value.call_args
+        session["key"] = "value"
+        return Mock(status=200, cookies={})
+
+    response = middleware(view)(request)
     attributes = response.cookies["sid"].split("; ")
     domains = [a for a in attributes if a.startswith("Domain=")]
     assert domains == ([expected] if expected else [])

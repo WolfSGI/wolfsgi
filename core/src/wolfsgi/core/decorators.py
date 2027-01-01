@@ -44,7 +44,8 @@ def ondemand(func: Callable) -> Callable:
 
     A parameter is, in this order: the named argument that was given, such as
     a route variable; the service of its type; its default value. The
-    positional arguments are ignored, but the request.
+    positional arguments are ignored: the request is a service too, asked for
+    with its annotation.
     """
     # The annotations are strings with `from __future__ import annotations`.
     signature = Signature.from_callable(func, eval_str=True)

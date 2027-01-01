@@ -13,7 +13,6 @@ authors = [
 requires-python = ">=3.13"
 classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
-  "annotated-types",
   "authsources >= 0.5",
   "autorouting >= 0.4",
   "blinker",

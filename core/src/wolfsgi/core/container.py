@@ -197,23 +197,19 @@ class RequestContainer(svcs.Container):
     # The one that created this container: see `Request.bind`.
     request = None
 
-    def register_local_factory(self, svc_type, *args, **kwargs) -> None:
-        """Replace a service, even if it was already given.
-
-        Otherwise, a user who logs in would remain unknown until the end of
-        the request. The previous service is still closed with the others.
-        """
-        super().register_local_factory(svc_type, *args, **kwargs)
-        # Private, like `_on_close` below. See `test_svcs_internals`.
-        self._instantiated.pop(svc_type, None)
-
     def register_local_value(self, svc_type, value, **options) -> None:
         """Give a value for this request only, such as its HTTP session.
+
+        It replaces the one that was already given. Otherwise, a user who logs
+        in would remain unknown until the end of the request. The previous
+        service is still closed with the others.
 
         svcs would create a registry for it, at each request. It is only put
         with the services already created, where `get` looks first.
         """
+        # Private, like `_on_close` below. See `test_svcs_internals`.
         if options:
+            self._instantiated.pop(svc_type, None)
             super().register_local_value(svc_type, value, **options)
         else:
             self._instantiated[svc_type] = value, None

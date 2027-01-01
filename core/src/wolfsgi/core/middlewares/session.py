@@ -36,7 +36,6 @@ class BaseHTTPSession:
     TTL: int | None = None
     cookie_name: str = "sid"
     secure: bool = True
-    save_new_empty: bool = False
     # Set it in production. Without one, it is random: the sessions are lost at
     # each restart, which is handy for tests, and the processes that are
     # started separately refuse the cookies of each other.
