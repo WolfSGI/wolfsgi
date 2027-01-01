@@ -15,8 +15,9 @@ from wolfsgi.wsgi.types import WSGIEnviron, WSGICallable, ExceptionInfo
 
 logger = structlog.get_logger("wolfsgi.wsgi.application")
 
-# In the environ, the request that failed: `handle_error` gives it to the
-# handler. It is only there after an error.
+# In the environ, the request that failed, if it was already created: a new one
+# could not read the body again. `Node` only knows the environ, as an error can
+# also come before the request.
 FAILED_REQUEST = "wolfsgi.failed_request"
 
 
