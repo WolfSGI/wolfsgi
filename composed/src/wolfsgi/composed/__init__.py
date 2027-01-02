@@ -6,7 +6,6 @@ import structlog
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from typing import Any, NamedTuple
-from urllib.parse import parse_qs, urlsplit
 from beartype import beartype
 from kettu.exceptions import HTTPError
 from signature_registries import TypedRegistry, by_order
@@ -17,9 +16,9 @@ from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.routing import get_endpoints
 from wolfsgi.wsgi.rendering import formats
 from wolfsgi.wsgi.rendering.embedded import (
-    Embedded, Section, add_to_url, as_id, embed)
-from wolfsgi.wsgi.rendering.html import BoundResources
+    Embedded, Section, add_to_url, as_id, embed, render_view)
 from wolfsgi.wsgi.rendering.renderer import Renderer, renderer
+from wolfsgi.wsgi.rendering.slot_views import page_url
 from wolfsgi.wsgi.response import Response
 
 
@@ -41,6 +40,10 @@ class SubPages(TypedRegistry):
         request: type[RequestProtocol] = RequestProtocol
         view: type = Any
         context: type = Any
+
+
+class Selectors(frozenset[str]):
+    """Those of the composed pages around the view being called: a service."""
 
 
 class ComposedPage(ABC, APIView):
@@ -101,7 +104,8 @@ class ComposedPage(ABC, APIView):
 
     def get_url(self, request, name: str) -> str:
         outer = request.get(Embedded, default=None)
-        url = add_to_url(outer.url if outer else "", self.selector, name)
+        url = add_to_url(
+            outer.url if outer else page_url(request), self.selector, name)
         choice = self.get_choice(request)
         if choice is None:
             return url
@@ -124,12 +128,11 @@ class ComposedPage(ABC, APIView):
     PATCH = DELETE = PUT
 
     def compose(self, request, method: str, context) -> str | Response:
-        outer = request.get(Embedded, default=None)
-        if outer and self.selector in parse_qs(
-                urlsplit(outer.url).query, keep_blank_values=True):
+        if self.selector in request.get(Selectors, default=()):
             raise ValueError(
-                f"{outer.url}: this composed page needs another selector "
-                f"than {self.selector!r}, used by the one that has it.")
+                f"{request.get(Embedded).url}: this composed page needs "
+                f"another selector than {self.selector!r}, used by the one "
+                "that has it.")
         # Only the resolvers with a context give one to the views.
         arguments = {} if context is None else {"context": context}
         found = self.subpages.match_grouped(request, self, context)
@@ -191,20 +194,17 @@ class ComposedPage(ABC, APIView):
         func = page.get(method)
         if func is None:
             raise HTTPError(405, headers={"Allow": ", ".join(page)})
-        if Renderer.find(func):
-            arguments = {**arguments, "layout_name": None}
         name = page.__metadata__.name
+        outer = request.get(Selectors, default=Selectors())
         with embed(request, self.get_url(request, name), as_id(name)):
-            if method not in DISPLAYED:
+            request.services.register_local_value(
+                Selectors, Selectors({*outer, self.selector}))
+            try:
+                if method in DISPLAYED:
+                    return render_view(func, request, **arguments)
                 return func(request, **arguments)
-            content = responds.raw(func, request, **arguments)
-        resources = responds.find(func).format.resources
-        if resources and not isinstance(content, Response):
-            needed = request.get(BoundResources, default=None)
-            # Without a `ResourceManager`, the format of the page warns.
-            if needed is not None:
-                needed.update(resources)
-        return content
+            finally:
+                request.services.register_local_value(Selectors, outer)
 
     @abstractmethod
     def render(

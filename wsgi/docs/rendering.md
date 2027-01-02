@@ -315,11 +315,89 @@ assert '<form id="search" action="/search">' in client.get("/search")
 inside another one adds the two ids: `outer__inner`. The forms of
 [`wolfsgi.form`](../../form/README.md#a-form-in-a-slot) read it by themselves.
 
+### A view that only lives in a slot
+
+A form in a sidebar often has no page of its own: it is sent, and its errors are
+displayed, in the page where it is. Such a slot has an address, `/page/@@slot:name`, and
+so does an item, `/page/@@slot:manager/item`. There is nothing to declare but the `UI`.
+`show_view` displays the view and gives it this address:
+
+```python
+from wolfsgi.core.resolvers import APIView
+from wolfsgi.wsgi.rendering.embedded import show_view
+
+
+class Newsletter(APIView):
+
+    @responds(formats.HTML)
+    @renderer
+    def GET(self, request):
+        url, id = request.get(Embedded)
+        return (f'<form id="{id}" action="{url}" method="post">'
+                '<input name="mail"></form>')
+
+    @responds(formats.HTML)
+    @renderer
+    def POST(self, request):
+        if not dict(request.data.form or ()).get("mail"):
+            return "<p>An address is required.</p>"
+        return Response.redirect(request.url_for("home"))
+
+
+newsletter = Newsletter()
+
+
+@ui.subslots.register({"manager": Menu}, name="newsletter")
+def newsletter_item(request, manager, view, context):
+    return show_view(request, newsletter)
+
+
+answer = client.get("/")
+assert 'action="/@@slot:menu/newsletter"' in answer
+
+answer = client.post("/@@slot:menu/newsletter", {"mail": ""})
+assert "An address is required." in answer
+assert "<p>Welcome</p>" in answer
+client.post("/@@slot:menu/newsletter", {"mail": "ana@example.com"}, status=303)
+```
+
+**The page is displayed with its `GET`**, whatever was sent: it doesn't have to accept
+the POST, and doesn't know that there is one. Only this slot, or this item, is called
+with the POST. Then:
+
+- if it returns a string, as for an error, the page is displayed with it;
+- if it returns a `Response`, like a redirection, or raises an error, this is the answer.
+  The rest of the page is not rendered;
+- a PUT, PATCH or DELETE is answered by the view alone, as in a
+  [composed page](../../composed/README.md#the-rules). Without this method, this is a 405;
+- **if the page doesn't display this slot, this is a 404**, and no view receives it. The
+  `conditions` of a slot or of an item thus protect what is sent to it too. If the page
+  itself answers something else, like a redirection to the login, that is the answer.
+
+Some rules:
+
+- **The middlewares of the application receive what was really sent**, a POST to
+  `/page/@@slot:name`, and the answer of the slot as that of any view: what it puts in the
+  HTTP session is saved, even if it redirects.
+- The middlewares in the `pipeline` of the page see its `GET`, and an exception instead
+  of the answer of the slot.
+- **After an error, the browser is at the address of the slot.** The relative links of the
+  page lead elsewhere: on `/page`, `href="edit"` is `/edit`, and it is now `/page/edit`.
+  Write absolute ones, with `request.url_for`. A `<form>` of the page without an `action`
+  would be sent to the slot: give it `page_url(request, include_query=True)`. The forms of
+  `wolfsgi.form` and the composed pages already do.
+- The variables of the URL of the page are kept: `/page/@@slot:name?q=1`. A
+  `ComposedPage` in a slot reads the same ones as the page: give it its own `selector`.
+- The methods of the view need `@responds(formats.HTML)`, above their other decorators,
+  for `GET` and `POST`.
+
+A view that also has its own page can be sent there instead, with `embed`, as above.
+
 ### Translations
 
 With a [`TranslationService`](../../core/docs/services.md#translations-translationservice), the
 `i18n:translate` attributes of the templates are translated in the language of
-the visitor. There is nothing else to do.
+the client. There is nothing else to do.
 
 ### Actions, and other registries
 
@@ -402,7 +480,18 @@ a decorator. A module can create its own registries and give them to the `UI`.
   `url`, `opened`, `content`, `icon` and `description`. The `content` is `None` if the
   view is not displayed.
 - `as_id(name)`: any name, as a part of an id.
-- `add_to_url(url, name, value)`: the URL with one more variable.
+- `add_to_url(url, name, value)`: the URL with one more variable. If it already has this
+  one, its value is replaced.
+- `render_view(func, request, **arguments)`: what a method of a view displays, without its
+  layout. Its resources are added to the page.
+- `show_view(request, view, **arguments)`: what a slot or an item returns, to display an
+  `APIView` that can answer. The arguments are given to its methods, like
+  `context=context`.
+
+### `wolfsgi.wsgi.rendering.slot_views`
+
+- `page_url(request, include_query=False)`: the path of the page, when the browser is at
+  the address of one of its slots. Otherwise `""`, the current address.
 
 ### `wolfsgi.wsgi.rendering.templates.Templates`
 

@@ -36,6 +36,7 @@ from wolfsgi.wsgi import Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.wsgi.rendering.embedded import Embedded, Section, add_to_url
 from wolfsgi.wsgi.rendering.renderer import Renderer
+from wolfsgi.wsgi.rendering.slot_views import page_url
 
 
 __all__ = ["InvalidStep", "Step", "Wizard"]
@@ -144,7 +145,9 @@ class Wizard(Form):
 
     def get_url(self, request, step: Step) -> str:
         outer = request.get(Embedded, default=None)
-        return add_to_url(outer.url if outer else "", self.selector, step.name)
+        return add_to_url(
+            outer.url if outer else page_url(request),
+            self.selector, step.name)
 
     def get_schema(self, request, *, context=None) -> colander.Schema:
         return self.get_step(request, context=context).schema

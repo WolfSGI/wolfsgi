@@ -12,8 +12,8 @@ The first version, for those who used `wolf_form`.
 ### New features
 
 - Several forms can be in the same page, with a `ComposedPage`: see
-  [`wolfsgi.composed`](../composed/README.md). One can also be in a slot: see
-  [the documentation](README.md#a-form-in-a-slot).
+  [`wolfsgi.composed`](../composed/README.md). One can also be in a slot,
+  and display its errors there: see [the documentation](README.md#a-form-in-a-slot).
 - `Wizard`: a form in several steps, with a validation of all of them at the end. See
   [the documentation](README.md#a-form-in-several-steps).
 - A `trigger` has a `css`, and `conditions`: if one refuses, there is no button, and its

@@ -49,6 +49,7 @@ def test_as_id(name, expected):
 
 @pytest.mark.parametrize("url, expected", (
     ("", "?page=a%26b"),
+    ("?page=c&x=1&p%61ge=d&pages=2", "?x=1&pages=2&page=a%26b"),
     ("/tabs", "/tabs?page=a%26b"),
     ("?x=1", "?x=1&page=a%26b"),
 ))

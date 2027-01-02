@@ -13,6 +13,7 @@ from kettu.exceptions import HTTPError
 from prejudice.utils import resolve_constraints
 from wolfsgi.wsgi.rendering.embedded import Embedded
 from wolfsgi.wsgi.rendering.html import BoundResources
+from wolfsgi.wsgi.rendering.slot_views import page_url
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.core.abc.request import RequestProtocol
@@ -145,7 +146,6 @@ class Form(ABC, APIView):
             # After the initial data, which have no token.
             schema.add(CSRFNode(name="csrf_token").bind(
                 request=request, context=context))
-        options = {}
         if embedded := request.get(Embedded, default=None):
             # The page can have several forms: each has its ids.
             options = {
@@ -153,6 +153,8 @@ class Form(ABC, APIView):
                 "formid": f"form-{embedded.id}",
                 "counter": (f"{n}-{embedded.id}" for n in count()),
             }
+        else:
+            options = {"action": page_url(request, include_query=True)}
         form = deform.form.Form(schema, buttons=[
             button for button in self.buttons
             if self.is_available(button.name, request, context)

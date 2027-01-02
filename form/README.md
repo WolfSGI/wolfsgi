@@ -100,7 +100,29 @@ To protect the forms against cross-site request forgery, install `TOTPCSRF`: see
 
 ## A form in a slot
 
-A form that is in a slot is sent to its own route, and not to the page that is displayed.
+Most of them only live in their slot, or in an item of it. The form is sent to the address
+of the slot, `/page/@@slot:newsletter`, and its errors are displayed there, in the page
+where it was filled:
+
+```python
+from wolfsgi.wsgi.rendering.embedded import show_view
+
+
+newsletter_form = Newsletter()
+
+
+@ui.slots.register(..., name="newsletter")
+def newsletter(request, *, view, context, items):
+    return show_view(request, newsletter_form)
+```
+
+Any page can have it, without accepting a POST: see
+[a view that only lives in a slot](../wsgi/docs/rendering.md#a-view-that-only-lives-in-a-slot).
+A `Wizard` works too.
+
+### With its own page
+
+A form that also has a route can be sent to it, and not to the page that is displayed.
 `embed` tells it where that is, and gives it its own ids:
 
 ```python

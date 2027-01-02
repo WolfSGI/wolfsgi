@@ -4,9 +4,11 @@ from traceback import format_exception
 
 import structlog
 from wolfsgi.core.application import BaseApplication
+from wolfsgi.core.pipeline import Wrapper, chain_wrap
 from wolfsgi.core.request import register_request_services
 from wolfsgi.core.resolvers import URIResolver
 from wolfsgi.core.resolvers.routing import RouteResolver
+from wolfsgi.core.utils import immutable_cached_property
 from wolfsgi.wsgi.nodes import Mapping, Node
 from wolfsgi.wsgi.request import Request
 from wolfsgi.wsgi.response import Response
@@ -27,11 +29,29 @@ class Application(BaseApplication, Node):
     resolver: URIResolver = field(default_factory=RouteResolver)
     request_cls: type[Request] = Request
     sinks: Mapping = field(default_factory=Mapping)
+    # Those of the components: see `wrap_resolver`.
+    last_middlewares: tuple[Wrapper, ...] = field(default=(), init=False)
 
     def __post_init__(self):
         super().__post_init__()
         self.services.register_value(Application, self)
         register_request_services(self.services, Request)
+
+    def wrap_resolver(self, middleware: Wrapper) -> None:
+        """Add a middleware after all the others, for a component.
+
+        It remains the last one if `middlewares` changes. It is only added once.
+        """
+        if middleware not in self.last_middlewares:
+            self.last_middlewares = (*self.last_middlewares, middleware)
+            # Made again, if a request has already been answered.
+            self.__dict__.pop("endpoint", None)
+
+    @immutable_cached_property
+    def endpoint(self):
+        return chain_wrap(
+            (*self.middlewares, *self.last_middlewares),
+            self.resolver.resolve)
 
     def handle_exception(self, exc_info: ExceptionInfo, environ: WSGIEnviron):
         """Override from the Node class to handle errors as 500 responses.
