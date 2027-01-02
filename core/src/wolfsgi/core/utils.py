@@ -7,4 +7,5 @@ class immutable_cached_property(cached_property):
         raise AttributeError("can't set attribute")
 
     def __delete__(self, instance):
-        del instance.__dict__[self.attrname]
+        """Read it again next time, if what it comes from has changed."""
+        instance.__dict__.pop(self.attrname, None)
