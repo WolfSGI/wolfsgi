@@ -1,10 +1,12 @@
 import pytest
 import re
 from html_resources.resources import CSSResource
+from html_resources.store import Repository
 from svcs import Registry
 from webtest.app import TestRequest as EnvironBuilder
 from wolfsgi.wsgi.rendering import formats, responds
-from wolfsgi.wsgi.rendering.html import BoundResources
+from wolfsgi.wsgi.rendering.needed import BoundResources
+from wolfsgi.wsgi.resources import ResourceManager
 from wolfsgi.wsgi import Request
 from wolfsgi.wsgi.rendering.ui import UI
 
@@ -53,8 +55,11 @@ def test_ui_resources_merging_order():
 def test_ui_resources_order_in_the_page():
     services = Registry()
     services.register_value(UI, UI(resources=SITE) | UI(resources=THEME))
+    # Only their paths matter here.
+    manager = ResourceManager(
+        Repository(dict.fromkeys(paths(SITE + THEME + VIEW))), "/static")
     services.register_factory(
-        BoundResources, lambda: BoundResources("/static"))
+        BoundResources, lambda: BoundResources(manager))
 
     @responds(formats.HTML, resources=VIEW)
     def view(request):

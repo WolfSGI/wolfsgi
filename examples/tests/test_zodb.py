@@ -60,6 +60,11 @@ def test_local_permissions(user):
     user.get("/folder").mustcontain(no="local editor")
 
 
+def test_favicon(client):
+    icon, = client.get("/login").html.select("link[rel=icon]")
+    client.get(icon["href"], status=200)
+
+
 def test_document_resources(user):
     scripts = [
         script["src"] for script in user.get("/folder/doc1").html.select(

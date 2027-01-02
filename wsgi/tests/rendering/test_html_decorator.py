@@ -6,9 +6,11 @@ from webtest.app import TestRequest as EnvironBuilder
 
 from html_resources.library import Library
 from html_resources.resources import JSResource
+from html_resources.store import Repository
 from structlog.testing import capture_logs
 from wolfsgi.wsgi.rendering import formats, responds
-from wolfsgi.wsgi.rendering.html import BoundResources
+from wolfsgi.wsgi.rendering.needed import BoundResources
+from wolfsgi.wsgi.resources import ResourceManager
 from wolfsgi.wsgi import Request, Response
 from wolfsgi.wsgi.rendering.ui import UI
 
@@ -77,7 +79,9 @@ def test_html_render_resources():
 """
 
     context = Registry()
-    resources = BoundResources(path="static")
+    repository = Repository()
+    repository.add(store)
+    resources = BoundResources(ResourceManager(repository, "/static"))
     context.register_value(BoundResources, resources)
 
     with request.bind(context):
@@ -126,7 +130,8 @@ def test_html_render_without_any_resource():
         return "This is the content"
 
     context = Registry()
-    context.register_value(BoundResources, BoundResources(path="static"))
+    context.register_value(
+        BoundResources, BoundResources(ResourceManager(Repository(), "/static")))
     with request.bind(context):
         response = my_view(request)
 

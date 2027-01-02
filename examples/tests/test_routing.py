@@ -1,5 +1,7 @@
 import pytest
 from mailbox import Maildir
+from webtest import TestApp
+from wolfsgi.wsgi import Mapping
 
 
 EXAMPLE = ("routing", "wsgi/routing")
@@ -60,6 +62,17 @@ def test_page_resources(client):
     assert scripts
     for script in scripts:
         client.get(script, status=200)
+
+
+def test_favicon(client):
+    icon, = client.get("/login").html.select("link[rel=icon]")
+    assert icon["href"] == "http://localhost/static/example/favicon.ico"
+    client.get(icon["href"], status=200)
+
+    # A page that is not at the root, under the path of an application.
+    client = TestApp(Mapping({"/app": client.app}))
+    icon, = client.get("/app/test/ondemand").html.select("link[rel=icon]")
+    client.get(icon["href"], status=200)
 
 
 def test_static_files(client):

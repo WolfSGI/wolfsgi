@@ -9,6 +9,7 @@ from html_resources.needed import NeededResources
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.pluggability import Installable
 from wolfsgi.wsgi.rendering.slot_views import slot_views
+from wolfsgi.wsgi.rendering.needed import BoundResources
 from wolfsgi.wsgi.rendering.templates import Templates, EXPRESSION_TYPES
 
 
@@ -152,6 +153,11 @@ class UI(Installable):
         application.services.register_value(UI, self)
         # A slot can answer: see `show_view`.
         application.wrap_resolver(slot_views)
+
+    def resource_url(self, request, path: str) -> str:
+        """The URL of a file of a library, like an image, for a template."""
+        manager = request.get(BoundResources).manager
+        return manager.url_for(path, request.application_uri)
 
     def __or__(self, other: "UI"):
         if not isinstance(other, UI):

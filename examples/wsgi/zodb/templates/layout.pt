@@ -4,8 +4,8 @@
       main > .container {
         padding: 75px 15px 0;
       }
-      <link rel="icon" type="image/x-icon" href="/static/misc/favicon.ico" />
     </style>
+    <link rel="icon" type="image/x-icon" href="${ui.resource_url(request, 'misc/favicon.ico')}" />
   </head>
   <body class="d-flex flex-column h-100">
     <header>

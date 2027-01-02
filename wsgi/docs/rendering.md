@@ -241,7 +241,12 @@ dependencies. `formats.HTML` adds their tags to the page, in the right order:
 
 A [`ResourceManager`](components.md#static-files-resourcemanager) is needed: it
 serves the files, and knows their URL. Without one, a warning is logged and
-nothing is added.
+nothing is added. A resource that is not in its repository is not added either, with a
+warning that gives its path: its library was probably forgotten. This path starts with
+the name of the library, without a slash before it: `shop/chart.js`.
+
+A file that something else serves, like a CDN or the web server, needs a `root`:
+`JSResource("shop/chart.js", root="/assets")`.
 
 ```python
 from html_resources.library import Library
@@ -276,6 +281,37 @@ assert "chart.js" not in client.get("/")
 The tags are put before `</head>`, or before the last `</body>` for those
 declared with `bottom=True`. A page without these tags, like a fragment, doesn't
 receive them.
+
+The tags are made once for the same resources and the same host, then kept. Those of a
+page with an inline resource are made each time, as its code can be that of a single
+request.
+
+For any other file of a library, like an image or an icon, `ui.resource_url` gives the
+URL to a template:
+
+```python
+(static / "logo.svg").write_text("<svg></svg>")
+library.add("logo.svg")
+repository.add(library)
+
+write("brand.pt", """
+<img src="${ui.resource_url(request, 'shop/logo.svg')}" />
+""")
+ui.templates |= Templates(Path("templates").resolve())
+
+
+@route("/brand")
+@responds(formats.HTML)
+@renderer(template="brand")
+def brand(request):
+    return {}
+
+
+assert 'src="http://localhost/static/shop/logo.svg"' in client.get("/brand")
+```
+
+Unlike a path written by hand, it remains right under another path, or if the
+application is mounted somewhere else. An unknown file is a `LookupError`.
 
 ### A view in a larger page
 
@@ -463,6 +499,9 @@ The decorators work on functions and on methods.
 - `UI(*, slots=..., subslots=..., layouts=..., templates=..., macros=..., resources=...)`:
   each one is empty by default. The resources are a list: their order is that
   of the page. A `set` is a `TypeError`, as its order changes at each start.
+- `ui.resource_url(request, path)`: the URL of a file that the `ResourceManager` serves.
+  The path starts with the name of the library. An unknown file is a
+  `LookupError`.
 - `SlotRegistry`: `request`, `view`, `context`.
 - `SubSlotRegistry`: `request`, `manager`, `view`, `context`.
 - `LayoutRegistry`: `request`, `view`, `context`.

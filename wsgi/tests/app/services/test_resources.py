@@ -178,9 +178,11 @@ def test_resources_unknown_file_is_not_cached(app):
     assert "cache-control" not in headers
 
 
-def test_resources_cache_control(app, tmp_path):
+def test_resources_cache_control(tmp_path):
+    (tmp_path / "hello.js").write_text("hello();")
     repository = Repository()
     repository.add(Filestore.from_discovery("my_lib", tmp_path))
+    app = Application(resolver=Mock())
     app.use(ResourceManager(
         repository, "/cached", cache_control="max-age=3600"))
     status, headers, body = call(app, "/cached/my_lib/hello.js")

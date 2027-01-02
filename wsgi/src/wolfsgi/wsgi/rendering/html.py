@@ -1,49 +1,13 @@
 import structlog
-from pathlib import PurePosixPath
 from typing import Sequence
 from wolfsgi.core import response
 from wolfsgi.core.formats import Format
+from wolfsgi.wsgi.rendering.needed import BoundResources
 from wolfsgi.wsgi.rendering.ui import UI
 from html_resources.resources import Resource
-from html_resources.needed import NeededResources
 
 
 logger = structlog.get_logger("wolfsgi.wsgi.rendering.html")
-
-
-class BoundResources(NeededResources):
-
-    def __init__(self, path: str | PurePosixPath, *args, **kwargs):
-        self.path = PurePosixPath(path)
-        super().__init__(*args, **kwargs)
-
-    def apply(self, body: str | bytes, base_uri: str = "") -> bytes:
-        if isinstance(body, str):
-            body = body.encode()
-
-        if len(self.data) == 0:
-            return body
-
-        # This is not a filesystem path: joined as such, an absolute path would
-        # drop the base URI, and "http://" would lose a slash.
-        uri = f"{base_uri.rstrip('/')}/{str(self.path).lstrip('/')}"
-
-        top = b""
-        bottom = b""
-        for resource in self.unfold():
-            if resource.bottom:
-                bottom += resource.render(uri)
-            else:
-                top += resource.render(uri)
-
-        if top:
-            body = body.replace(b"</head>", top + b"</head>", 1)
-        if bottom:
-            # The last one: a script of the page can contain "</body>".
-            before, closing, after = body.rpartition(b"</body>")
-            if closing:
-                body = before + bottom + closing + after
-        return body
 
 
 class HTML(Format):

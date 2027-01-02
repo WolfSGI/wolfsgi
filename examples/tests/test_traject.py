@@ -139,7 +139,10 @@ def test_edit_document_under_a_prefix(examples):
     # As `example.py all` does. The redirection stays in the application.
     client = TestApp(Mapping({
         "/traject": examples("traject", "wsgi/traject")}))
-    form = client.get("/traject/login").form
+    page = client.get("/traject/login")
+    icon, = page.html.select("link[rel=icon]")
+    client.get(icon["href"], status=200)
+    form = page.form
     form["username"] = form["password"] = "bob"
     form.submit("login")
     form = client.get("/traject/create_folder").form

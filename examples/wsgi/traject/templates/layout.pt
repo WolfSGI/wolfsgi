@@ -6,7 +6,7 @@
       }
     </style>
     <base href="${request.application_uri}" />
-    <link rel="icon" type="image/x-icon" href="static/misc/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="${ui.resource_url(request, 'misc/favicon.ico')}" />
   </head>
   <body class="d-flex flex-column h-100">
     <header>

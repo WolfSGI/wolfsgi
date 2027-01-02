@@ -111,6 +111,13 @@ the resolvers and the parsers are in
   of the slots do. They don't have to be returned anymore.
 - The `resources` of `UI` are given in the order of the page, in a list. A
   `set` raises a `TypeError`.
+- A resource whose file is not in the repository of the `ResourceManager` is not added to
+  the page anymore, and a warning gives its path. Its tag was added with a URL that
+  answered 404. If something else serves it, like the web server, give it a `root`:
+  `JSResource("shop/chart.js", root="/assets")`. The path is that of the repository, as
+  it is: `/shop/chart.js` and `shop/chart.js?v=2` are not found.
+- `BoundResources` is created by `ResourceManager` only: it doesn't accept a path
+  anymore.
 
 **Nodes**
 
@@ -153,6 +160,15 @@ the resolvers and the parsers are in
 - `ResourceManager` answers 304, without the file, when the browser already has
   it. The browser asks each time, unless another `cache_control` is given:
   `ResourceManager(repository, "/static", cache_control="max-age=3600")`.
+- A warning is logged when a second `ResourceManager` is installed: the pages only get
+  the resources of the last one. An application needs a single one, with all its
+  libraries in the same repository.
+- `ui.resource_url(request, "shop/logo.svg")` gives the URL of a file of a library, like
+  an image, to a template. See
+  [the resources of a page](docs/rendering.md#the-resources-of-a-page).
+- The tags of the resources are made once for the same resources and the same host: a
+  page that needs some is faster. The repository has to be filled before the first
+  request.
 - `ResourceManager` answers 412 when the condition of `If-Match` or
   `If-Unmodified-Since` is not met.
 - `FileWrapperResponse`, and so `ResourceManager`, sends the part of a file that

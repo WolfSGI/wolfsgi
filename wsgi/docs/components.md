@@ -124,3 +124,20 @@ the `restrict` argument of `from_discovery`.
 
 It also gives a `BoundResources`, with which a view adds its styles and its
 scripts to the page: see [the resources of a page](rendering.md#the-resources-of-a-page).
+
+There is **one for an application**: all its libraries go in the same repository. If a
+second one is installed, a warning is logged: both serve their files, but the pages only
+get the resources of the last one. An application mounted under another one has its own.
+
+**Fill the repository before the first request**: the tags of a page are kept, and a
+file that was missing when they were made is not added to this page later.
+
+A file can be modified without a restart, except those bound with `library.bind()`:
+their `integrity` is computed once, and a browser refuses a script or a style that
+doesn't match it. While you develop, `--reload` of granian (or `GRANIAN_RELOAD=true`)
+restarts the application. It needs `granian[reload]`, and watches the current folder:
+
+- for files that are elsewhere, add `--reload-paths`. It replaces the default: give the
+  folder of the application too;
+- any file written there, like a log, also restarts it: leave it out with
+  `--reload-ignore-paths` and its absolute path.

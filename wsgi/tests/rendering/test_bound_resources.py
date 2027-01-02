@@ -1,8 +1,10 @@
 import pytest
 from pathlib import Path
-from wolfsgi.wsgi.rendering.html import BoundResources
+from wolfsgi.wsgi.rendering.needed import BoundResources
+from wolfsgi.wsgi.resources import ResourceManager
 from html_resources.library import Library
 from html_resources.resources import InlineJSResource, JSResource
+from html_resources.store import Repository
 
 
 HERE = Path(__file__).parent.resolve()
@@ -19,13 +21,20 @@ STUPID_LAYOUT = """
 """
 
 
+def get_manager(path="/static"):
+    """It serves the folder `RESOURCES`."""
+    repository = Repository()
+    repository.add(Library.from_discovery("my_lib", RESOURCES))
+    return ResourceManager(repository, path)
+
+
 def test_bound_apply():
     store = Library.from_discovery("my_lib", RESOURCES)
     js_resource = store.bind('hello.js')
     css_resource = store.bind('example.css',
                               dependencies=[js_resource])
 
-    bound = BoundResources("static")
+    bound = BoundResources(get_manager())
     bound.add(css_resource)
     body = bound.apply(STUPID_LAYOUT)
     assert body == b"""
@@ -62,7 +71,7 @@ def test_bound_apply():
 ))
 def test_bound_apply_uri(path, base_uri, expected):
     store = Library.from_discovery("my_lib", RESOURCES)
-    bound = BoundResources(path)
+    bound = BoundResources(get_manager(path))
     bound.add(store.bind("hello.js"))
     bound.add(store.bind("example.css"))
     body = bound.apply(STUPID_LAYOUT, base_uri=base_uri)
@@ -97,7 +106,7 @@ BOTTOM = b'<script src="http://cdn/bottom.js"></script>\n'
     ("<head>\u00e9</head>", b"<head>\xc3\xa9" + TOP + b"</head>"),
 ))
 def test_bound_apply_top_and_bottom(body, expected):
-    bound = BoundResources("static")
+    bound = BoundResources(get_manager())
     bound.add(JSResource("top.js", root="http://cdn"))
     bound.add(JSResource("bottom.js", root="http://cdn", bottom=True))
     assert bound.apply(body) == expected
@@ -105,14 +114,14 @@ def test_bound_apply_top_and_bottom(body, expected):
 
 
 def test_bound_apply_bottom_only():
-    bound = BoundResources("static")
+    bound = BoundResources(get_manager())
     bound.add(JSResource("bottom.js", root="http://cdn", bottom=True))
     assert bound.apply("<head></head><body></body>") == (
         b"<head></head><body>" + BOTTOM + b"</body>")
 
 
 def test_bound_apply_inline_with_closing_tag():
-    bound = BoundResources("static")
+    bound = BoundResources(get_manager())
     bound.add(InlineJSResource("'</body>'"))
     bound.add(JSResource("bottom.js", root="http://cdn", bottom=True))
     assert bound.apply("<head></head><body></body>") == (
@@ -122,4 +131,4 @@ def test_bound_apply_inline_with_closing_tag():
 
 @pytest.mark.parametrize("body", ("<body>\u00e9</body>", b"<body>\xc3\xa9</body>"))
 def test_bound_apply_without_resources(body):
-    assert BoundResources("static").apply(body) == b"<body>\xc3\xa9</body>"
+    assert BoundResources(get_manager()).apply(body) == b"<body>\xc3\xa9</body>"
