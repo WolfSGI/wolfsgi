@@ -100,49 +100,51 @@ To protect the forms against cross-site request forgery, install `TOTPCSRF`: see
 
 ## A form in a slot
 
-Most of them only live in their slot, or in an item of it. The form is sent to the address
-of the slot, `/page/@@slot:newsletter`, and its errors are displayed there, in the page
-where it was filled:
+It has a route, like any form, and is sent there. `show_form` displays it in the slot, with
+its URL and a name of its own in the page, for its ids:
 
 ```python
-from wolfsgi.wsgi.rendering.embedded import show_view
+from wolfsgi.form import show_form
+
+
+class Newsletter(Login):
+    pass
 
 
 newsletter_form = Newsletter()
+app.resolver.router.register("/newsletter")(newsletter_form)
 
 
 @ui.slots.register(..., name="newsletter")
 def newsletter(request, *, view, context, items):
-    return show_view(request, newsletter_form)
-```
-
-Any page can have it, without accepting a POST: see
-[a view that only lives in a slot](../wsgi/docs/rendering.md#a-view-that-only-lives-in-a-slot).
-A `Wizard` works too.
-
-### With its own page
-
-A form that also has a route can be sent to it, and not to the page that is displayed.
-`embed` tells it where that is, and gives it its own ids:
-
-```python
-from wolfsgi.wsgi.rendering.embedded import embed
-
-
-app.resolver.router.register("/newsletter")(Newsletter)
-
-
-@ui.slots.register(..., name="newsletter")
-def newsletter(request, *, view, context, items):
-    if isinstance(view, Newsletter):
+    if view is newsletter_form:
         return ""  # It is already the page.
-    with embed(request, "/newsletter", "newsletter"):
-        return Newsletter().get_form(request).render()
+    return show_form(request, newsletter_form, "/newsletter", "newsletter")
 ```
 
-**A form that is not valid is displayed on its own page**, here `/newsletter`, and not on
-the one it comes from. See
-[a view in a larger page](../wsgi/docs/rendering.md#a-view-in-a-larger-page).
+**Its errors are displayed in the slot, in the page where it was filled.** They go through
+the HTTP session, and are displayed once.
+
+- What `render_form` returns is what is kept, for the time of a redirection. The password
+  widgets of deform leave their values out. A file has to be chosen again.
+- A form of a `ComposedPage` in a slot works the same way.
+- The other arguments are given to the form: `context=context`.
+
+What is left to the application:
+
+- **The route of the form has to be protected itself.** The `conditions` of the slot only
+  hide the form.
+- **Without the `HTTPSession` middleware, the errors are displayed on the page of the
+  form**, here `/newsletter`, and not in the slot.
+- **Without `TOTPCSRF`, another site can send the form in the name of the user**, as for any
+  form.
+- The errors are written in the HTTP session, and start one if there is none. A form sent
+  by another site comes without the cookie, most of the time: the new HTTP session replaces
+  that of the user, who can be logged out. `TOTPCSRF` doesn't prevent this. To refuse
+  these requests, check their `Origin` in a middleware, before `HTTPSession`.
+- **A `Wizard` is not made for a slot**: only its first step is displayed there, and the
+  next ones are on its own page. Use a single form, rendered at once, with its steps in
+  JavaScript.
 
 ## A form in several steps
 

@@ -143,10 +143,6 @@ the resolvers and the parsers are in
   view where it is in a larger page: its URL, and what makes its ids unique. See
   [the rendering](docs/rendering.md#a-view-in-a-larger-page). The pages made of other
   views are in their own package, [`wolfsgi.composed`](../composed/README.md).
-- A view can only live in a slot, like a form, and answer there: `/page/@@slot:name`, or
-  `/page/@@slot:manager/item`, is its address. The page is displayed with its `GET`, and
-  only this view receives the POST. The slot only has to return `show_view`. See
-  [the rendering](docs/rendering.md#a-view-that-only-lives-in-a-slot).
 - `HTTPSession` warns when it has no `salt`: the HTTP sessions are lost at
   each restart.
 - `app.errors` has the answers of an application to the errors, by type:

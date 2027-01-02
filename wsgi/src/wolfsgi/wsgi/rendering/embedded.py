@@ -8,21 +8,11 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import NamedTuple
 from urllib.parse import quote, unquote_plus
-from kettu.exceptions import HTTPError
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.decorators import responds
-from wolfsgi.core.resolvers import APIView
-from wolfsgi.core.resolvers.routing import METHODS
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi.rendering.renderer import Renderer
-from wolfsgi.wsgi.rendering.slot_views import (
-    FOR_THE_PAGE, PREFIX, SlotAnswer, SlotRequest, get_page, get_query)
-from wolfsgi.wsgi.request import Request
 from wolfsgi.wsgi.response import Response
-
-
-# The other methods are answered by the view alone, as in a `ComposedPage`.
-DISPLAYED = {"GET", "POST"}
 
 
 class Embedded(NamedTuple):
@@ -101,46 +91,3 @@ def render_view(
         if needed is not None:
             needed.update(resources)
     return content
-
-
-def show_view(request: Request, view: APIView, **arguments) -> str:
-    """What a slot, or an item, returns to display a view that can answer::
-
-        @ui.slots.register(..., name="newsletter")
-        def newsletter(request, *, view, context, items):
-            return show_view(request, form)
-    """
-    slot = "/".join(request.slot_path)
-    url = (f"{get_page(request).rstrip('/')}{PREFIX}{quote(slot)}"
-           f"{get_query(request)}")
-    sent = request.get(SlotRequest, default=None)
-    # "slot-": a view of the page can have the name of a slot.
-    with embed(request, url, f"slot-{'__'.join(map(as_id, request.slot_path))}"):
-        if (sent is None or sent.called or sent.slot != slot
-                or sent.method in FOR_THE_PAGE):
-            return render_view(view.GET, request, **arguments)
-        # Only once, even if the page has this slot twice.
-        sent.called = True
-        request.environ["REQUEST_METHOD"] = sent.method
-        try:
-            content = call_method(request, view, sent.method, arguments)
-        except Exception as error:
-            sent.answer = error
-            raise SlotAnswer from error
-        finally:
-            request.environ["REQUEST_METHOD"] = "GET"
-    if isinstance(content, Response):
-        sent.answer = content
-        raise SlotAnswer
-    return content
-
-
-def call_method(
-        request, view: APIView, method: str, arguments) -> str | Response:
-    func = getattr(view, method, None)
-    if func is None:
-        allowed = [name for name in sorted(METHODS) if hasattr(view, name)]
-        raise HTTPError(405, headers={"Allow": ", ".join(allowed)})
-    if method in DISPLAYED:
-        return render_view(func, request, **arguments)
-    return func(request, **arguments)

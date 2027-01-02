@@ -13,15 +13,15 @@ from kettu.exceptions import HTTPError
 from prejudice.utils import resolve_constraints
 from wolfsgi.wsgi.rendering.embedded import Embedded
 from wolfsgi.wsgi.rendering.html import BoundResources
-from wolfsgi.wsgi.rendering.slot_views import page_url
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.wsgi.rendering import formats, renderer, responds
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.abc.response import ResponseProtocol
 from wolfsgi.form.csrf import MESSAGE, CSRFNode, CSRFToken, TOTPCSRF
+from wolfsgi.form.slots import send_back, show_form, take_back
 
 
-__all__ = ["Form", "trigger", "TOTPCSRF"]
+__all__ = ["Form", "show_form", "trigger", "TOTPCSRF"]
 
 
 @annotation('form_button')
@@ -146,6 +146,7 @@ class Form(ABC, APIView):
             # After the initial data, which have no token.
             schema.add(CSRFNode(name="csrf_token").bind(
                 request=request, context=context))
+        options = {}
         if embedded := request.get(Embedded, default=None):
             # The page can have several forms: each has its ids.
             options = {
@@ -153,8 +154,6 @@ class Form(ABC, APIView):
                 "formid": f"form-{embedded.id}",
                 "counter": (f"{n}-{embedded.id}" for n in count()),
             }
-        else:
-            options = {"action": page_url(request, include_query=True)}
         form = deform.form.Form(schema, buttons=[
             button for button in self.buttons
             if self.is_available(button.name, request, context)
@@ -185,9 +184,12 @@ class Form(ABC, APIView):
             request: RequestProtocol,
             *, context=None
     ) -> str:
-        """Initial rendering of the form.
+        """Initial rendering of the form, or its errors if it is in a slot.
         """
+        # Even with its errors: the page needs its resources.
         form = self.get_form(request, context=context)
+        if (content := take_back(request)) is not None:
+            return content
         return self.render_form(request, form, context=context)
 
     def render_form(
@@ -233,6 +235,15 @@ class Form(ABC, APIView):
 
         The CSRF token is checked before the action, whatever it does.
         """
+        return send_back(
+            request, lambda: self.process(request, context=context))
+
+    def process(
+            self,
+            request: RequestProtocol,
+            *, context=None
+    ) -> str | ResponseProtocol:
+        """Call the action, or display the form again."""
         data = request.get(Data).form or []
         name = self.find_action(data)
         if name is None or not self.is_available(name, request, context):

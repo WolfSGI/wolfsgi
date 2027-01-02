@@ -8,7 +8,6 @@ from signature_registries import TypedRegistry, Registry
 from html_resources.needed import NeededResources
 from wolfsgi.core.abc.request import RequestProtocol
 from wolfsgi.core.pluggability import Installable
-from wolfsgi.wsgi.rendering.slot_views import slot_views
 from wolfsgi.wsgi.rendering.needed import BoundResources
 from wolfsgi.wsgi.rendering.templates import Templates, EXPRESSION_TYPES
 
@@ -38,32 +37,6 @@ class LayoutRegistry(TypedRegistry):
         context: type = Any
 
 
-class SlotItem:
-    """An item, whose request knows the name while it is called.
-
-    It has the attributes of the item. The proxy of `wrapt` would be three
-    times slower to create, for each item of each page.
-    """
-    __slots__ = ("_item", "_request", "_path")
-
-    def __init__(self, item, request, path: tuple[str, str]):
-        self._item = item
-        self._request = request
-        self._path = path
-
-    def __getattr__(self, name):
-        return getattr(self._item, name)
-
-    def __call__(self, *args, **kwargs):
-        request = self._request
-        outer = request.slot_path
-        request.slot_path = self._path
-        try:
-            return self._item(*args, **kwargs)
-        finally:
-            request.slot_path = outer
-
-
 def query_slot(econtext, name):
     """Compute the result of a slot expression.
 
@@ -90,20 +63,14 @@ def query_slot(econtext, name):
         manager = manager()
 
     subslots = [
-        SlotItem(subslot, request, (name, item_name))
-        for item_name, subslot in ui.subslots.match_grouped(
+        subslot
+        for subslot in ui.subslots.match_grouped(
             request, manager, view, context
-        ).items()
+        ).values()
         if not subslot.__evaluate__(
             request, manager=manager, view=view, context=context)
     ]
-    # A slot can have a template, with other slots.
-    outer = request.slot_path
-    request.slot_path = (name,)
-    try:
-        return manager(request, view=view, context=context, items=subslots)
-    finally:
-        request.slot_path = outer
+    return manager(request, view=view, context=context, items=subslots)
 
 
 class SlotExpr:
@@ -151,8 +118,6 @@ class UI(Installable):
 
     def install(self, application):
         application.services.register_value(UI, self)
-        # A slot can answer: see `show_view`.
-        application.wrap_resolver(slot_views)
 
     def resource_url(self, request, path: str) -> str:
         """The URL of a file of a library, like an image, for a template."""

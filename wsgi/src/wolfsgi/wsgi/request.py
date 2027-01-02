@@ -45,9 +45,6 @@ class Request(request.BaseRequest):
 
     response_cls: type[Response] = Response
 
-    # The slot being rendered, then its item if this is one: see `query_slot`.
-    slot_path: tuple[str, ...] = ()
-
     def bind(self, registry: svcs.Registry) -> Binding:
         """Give this request its own services, and close them at the end."""
         return Binding(self, registry)
