@@ -8,7 +8,7 @@ from webtest import TestApp
 from wolfsgi.wsgi import Application, Response
 from wolfsgi.wsgi.middlewares import HTTPSession
 from wolfsgi.core.resolvers.routing import RouteResolver
-from wolfsgi.wsgi.auth import SessionAuthenticator
+from wolfsgi.wsgi.services.auth import SessionAuthenticator
 
 
 class MemoryStore(Store):

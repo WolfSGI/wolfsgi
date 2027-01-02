@@ -5,7 +5,7 @@ from authsources.identity import User
 from wolfsgi.core.resolvers import Params
 from wolfsgi.core.resolvers.routing import Router
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.services.flash import SessionMessages
 from wolfsgi.wsgi import Response
 from wolfsgi.form import Form, trigger
 from permissions import requires

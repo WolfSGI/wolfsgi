@@ -2,7 +2,7 @@ import colander
 import deform
 from authsources.authenticator import Authenticator
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.services.flash import SessionMessages
 from wolfsgi.core.resolvers.traject import ViewRegistry
 from wolfsgi.form import Form, trigger
 

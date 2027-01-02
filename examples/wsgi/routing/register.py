@@ -2,7 +2,7 @@ import colander
 import deform
 
 from wolfsgi.core.resolvers.routing import Router
-from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.services.flash import SessionMessages
 from wolfsgi.wsgi import Request, Response
 from wolfsgi.form import Form, trigger
 from sqlmodel import Session, exists, select

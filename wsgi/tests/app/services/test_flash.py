@@ -1,5 +1,5 @@
 from unittest.mock import Mock
-from wolfsgi.wsgi.flash import Flash, Message
+from wolfsgi.wsgi.services.flash import Flash, Message
 
 
 class FakeSession(dict[str]):

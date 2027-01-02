@@ -25,9 +25,13 @@ the resolvers and the parsers are in
   | `wolf.app`, `wolf.app.request`, `wolf.app.response`, `wolf.app.nodes`: `Application`, `Request`, `Response`, `FileWrapperResponse`, `Mapping`, `Node` | `wolfsgi.wsgi` |
   | `wolf.app.middlewares` | `wolfsgi.wsgi.middlewares` |
   | `wolf.app.render`, `wolf.rendering` | `wolfsgi.wsgi.rendering` |
-  | `wolf.app.services.auth`, `flash`, `resources` | `wolfsgi.wsgi.auth`, `flash`, `resources` |
+  | `wolf.app.services.auth`, `flash` | `wolfsgi.wsgi.services.auth`, `flash` |
+  | `wolf.app.services.resources` | `wolfsgi.wsgi.resources` |
   | `wolf.wsgi.hosts`, `wolf.wsgi.proxy` | `wolfsgi.wsgi.hosts`, `wolfsgi.wsgi.proxy` |
 
+- `wolfsgi.wsgi.auth` and `wolfsgi.wsgi.flash` are moved to
+  `wolfsgi.wsgi.services.auth` and `wolfsgi.wsgi.services.flash`. The former paths
+  are not kept.
 - The names of the loggers are those of the new modules, like
   `wolfsgi.wsgi.application`. The keys of the environ start with `wolfsgi.`
   too.

@@ -277,7 +277,7 @@ in a source of its own.
 ```python
 from authsources.authenticator import Authenticator
 from authsources.sources.mapping import DictSource, Fetch, Login
-from wolfsgi.wsgi.auth import SessionAuthenticator
+from wolfsgi.wsgi.services.auth import SessionAuthenticator
 
 
 site = Application(middlewares=(http_session, private))
@@ -354,7 +354,7 @@ the `Challenge` action of its source, here the `Login` of the example above:
 from authsources.protocols import Challenge, Preflight
 from authsources.source import SourceAction
 from kettu.headers import BasicAuthParams
-from wolfsgi.wsgi.auth import BaseAuthenticator
+from wolfsgi.wsgi.services.auth import BaseAuthenticator
 
 
 class BasicPreflight(SourceAction):

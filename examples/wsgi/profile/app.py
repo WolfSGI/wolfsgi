@@ -23,7 +23,7 @@ User.register(Person)
 
 
 def find_user(svcs_container) -> Person:
-    """The service `User`: `wolfsgi.wsgi.auth` gives it in a real site."""
+    """The service `User`, given by `wolfsgi.wsgi.services.auth` in a real site."""
     name = svcs_container.get(Request).environ.get("REMOTE_USER", "ana")
     return Person(name, couser=name == "couser")
 

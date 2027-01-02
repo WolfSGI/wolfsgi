@@ -5,7 +5,7 @@ from wolfsgi.wsgi.rendering.ui import (
 from wolfsgi.wsgi.rendering import renderer
 from wolfsgi.core.decorators import ondemand
 from wolfsgi.wsgi import Request
-from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.services.flash import SessionMessages
 from authsources.identity import User
 from .actions import Actions
 from .login import Login

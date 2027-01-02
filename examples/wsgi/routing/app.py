@@ -6,8 +6,8 @@ import structlog
 
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.middlewares import HTTPSession, NoAnonymous
-from wolfsgi.wsgi.auth import SessionAuthenticator
-from wolfsgi.wsgi.flash import Flash
+from wolfsgi.wsgi.services.auth import SessionAuthenticator
+from wolfsgi.wsgi.services.flash import Flash
 from wolfsgi.core.services.post import PostOffice
 from wolfsgi.wsgi.resources import ResourceManager
 from wolfsgi.core.services.translation import TranslationService

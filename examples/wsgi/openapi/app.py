@@ -19,9 +19,9 @@ from wolfsgi.jwt.exceptions import InvalidToken
 from wolfsgi.openapi import Model, OpenAPI, validated
 from wolfsgi.sql import SQLDatabase
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.wsgi.auth import BaseAuthenticator
 from wolfsgi.wsgi.middlewares import NoAnonymous
 from wolfsgi.wsgi.rendering import formats, responds
+from wolfsgi.wsgi.services.auth import BaseAuthenticator
 
 
 # Its own tables, beside those of the other examples.

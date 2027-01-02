@@ -23,7 +23,7 @@ the next page. They are kept in the HTTP session, under this key, so
 [`HTTPSession`](middlewares.md#httpsession) is needed.
 
 ```py
-from wolfsgi.wsgi.flash import Flash, SessionMessages
+from wolfsgi.wsgi.services.flash import Flash, SessionMessages
 
 
 app.use(Flash())

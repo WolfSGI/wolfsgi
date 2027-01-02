@@ -3,7 +3,7 @@ from collections import deque
 from wolfsgi.core.resolvers import Located
 from wolfsgi.wsgi.rendering import renderer
 from wolfsgi.wsgi import Request
-from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.services.flash import SessionMessages
 from wolfsgi.wsgi.rendering.ui import (
     SlotRegistry, LayoutRegistry, SubSlotRegistry)
 from .actions import Actions

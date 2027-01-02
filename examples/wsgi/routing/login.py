@@ -2,7 +2,7 @@ import jsonschema_colander.types
 from authsources.authenticator import Authenticator
 from authsources.protocols import Challenge
 from wolfsgi.core.resolvers.routing import Router
-from wolfsgi.wsgi.flash import SessionMessages
+from wolfsgi.wsgi.services.flash import SessionMessages
 from wolfsgi.wsgi import Response
 from wolfsgi.form import Form, trigger
 

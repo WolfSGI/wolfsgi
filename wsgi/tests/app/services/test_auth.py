@@ -4,7 +4,7 @@ from authsources.protocols import Challenge, Getter, Preflight
 from authsources.source import Source, SourceAction
 from http_session import Session
 from unittest.mock import Mock
-from wolfsgi.wsgi.auth import SessionAuthenticator
+from wolfsgi.wsgi.services.auth import SessionAuthenticator
 
 
 class Bob(User):

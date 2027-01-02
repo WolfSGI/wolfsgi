@@ -7,8 +7,8 @@ from wolfsgi.core.resolvers.traversing import (
     PublicationRoot, TraversingResolver)
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.middlewares import HTTPSession, NoAnonymous
-from wolfsgi.wsgi.auth import SessionAuthenticator
-from wolfsgi.wsgi.flash import Flash
+from wolfsgi.wsgi.services.auth import SessionAuthenticator
+from wolfsgi.wsgi.services.flash import Flash
 from wolfsgi.wsgi.resources import ResourceManager
 from wolfsgi.wsgi.rendering.templates import Templates
 from wolfsgi.wsgi.rendering.ui import UI

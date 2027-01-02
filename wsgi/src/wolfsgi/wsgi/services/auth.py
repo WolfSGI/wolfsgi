@@ -6,7 +6,7 @@ from wolfsgi.core.services import auth
 from wolfsgi.wsgi.request import Request
 
 
-logger = structlog.get_logger("wolfsgi.wsgi.auth")
+logger = structlog.get_logger("wolfsgi.wsgi.services.auth")
 
 
 class BaseAuthenticator(auth.BaseAuthenticator):

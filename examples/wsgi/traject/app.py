@@ -7,8 +7,8 @@ from html_resources.store import Filestore, Repository
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.middlewares import HTTPSession
 from wolfsgi.core.resolvers.traject import TrajectResolver
-from wolfsgi.wsgi.auth import SessionAuthenticator
-from wolfsgi.wsgi.flash import Flash
+from wolfsgi.wsgi.services.auth import SessionAuthenticator
+from wolfsgi.wsgi.services.flash import Flash
 from wolfsgi.core.services.post import PostOffice
 from wolfsgi.wsgi.resources import ResourceManager
 from wolfsgi.wsgi.rendering.templates import Templates
