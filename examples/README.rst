@@ -45,6 +45,10 @@ Command        Folder             What it shows
                                   with conditions
 `wizard`       `wsgi/wizard`      a `Wizard`: a form in several steps, checked as a
                                   whole
+`slot_views`   `wsgi/slot_views`  slots that answer by themselves, at
+                                  `/page/@@slot:name`: what an application can add
+                                  with a middleware. For a form in a slot,
+                                  `show_form` of `wolfsgi.form` is simpler
 `wsgi_openapi` `wsgi/openapi`     the API of `asgi/openapi`, with `def` views:
                                   compare their `app.py`
 `all`                             most of them together, each under its own path

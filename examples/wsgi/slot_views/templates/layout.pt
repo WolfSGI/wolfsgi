@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html>
+  <head><title>The news</title></head>
+  <body>
+    <main tal:content="structure content" />
+    <nav tal:content="structure slot:tools" />
+    <aside tal:content="structure slot:newsletter" />
+  </body>
+</html>

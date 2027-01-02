@@ -94,6 +94,11 @@ def wizard_app():
     return start(create_app(Path("sessions")))
 
 
+def slot_views_app():
+    from wsgi.slot_views.app import create_app
+    return start(create_app(Path("sessions")))
+
+
 # What exists on both servers: the one added last has the name of its server
 # first.
 def wsgi_openapi_app():
@@ -172,6 +177,11 @@ def profile(host: str="0.0.0.0", port: int=8000):
 @cli
 def wizard(host: str="0.0.0.0", port: int=8000):
     serve(wizard_app, host, port)
+
+
+@cli
+def slot_views(host: str="0.0.0.0", port: int=8000):
+    serve(slot_views_app, host, port)
 
 
 @cli
