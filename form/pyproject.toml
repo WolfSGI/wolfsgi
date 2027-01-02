@@ -29,7 +29,8 @@ Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/form/CHANGELOG.md"
 [project.optional-dependencies]
 test = [
     'pytest',
-    'webtest'
+    'webtest',
+    'wolfsgi.composed',
 ]
 
 [tool.setuptools.packages.find]

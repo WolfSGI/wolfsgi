@@ -11,7 +11,7 @@ from fct_annotate import annotation
 from kettu.datastructures import Data
 from kettu.exceptions import HTTPError
 from prejudice.utils import resolve_constraints
-from wolfsgi.wsgi.composed import ComposedPath
+from wolfsgi.wsgi.rendering.embedded import Embedded
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.wsgi.rendering import formats, renderer, responds
@@ -133,7 +133,7 @@ class Form(ABC, APIView):
         The CSRF token is added to the bound schema, if `TOTPCSRF` is
         installed.
 
-        In a `ComposedPage`, the form is sent to its own page.
+        In a larger page, the form is sent to the URL of its `Embedded`.
         """
         schema = self.get_schema(request, context=context).bind(
             request=request, context=context
@@ -146,12 +146,12 @@ class Form(ABC, APIView):
             schema.add(CSRFNode(name="csrf_token").bind(
                 request=request, context=context))
         options = {}
-        if path := request.get(ComposedPath, default=()):
-            # A `ComposedPage` can have several forms.
+        if embedded := request.get(Embedded, default=None):
+            # The page can have several forms: each has its ids.
             options = {
-                "action": path[-1].url,
-                "formid": f"form-{path[-1].first_id}",
-                "counter": count(path[-1].first_id),
+                "action": embedded.url,
+                "formid": f"form-{embedded.id}",
+                "counter": (f"{n}-{embedded.id}" for n in count()),
             }
         form = deform.form.Form(schema, buttons=[
             button for button in self.buttons

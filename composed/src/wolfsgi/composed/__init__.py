@@ -1,13 +1,12 @@
 """Pages made of other views: one at a time, or all of them.
 
-See the documentation of the rendering.
+See the README of the package.
 """
 import structlog
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from itertools import count
 from typing import Any, NamedTuple
-from urllib.parse import quote
+from urllib.parse import parse_qs, urlsplit
 from beartype import beartype
 from kettu.exceptions import HTTPError
 from signature_registries import TypedRegistry, by_order
@@ -17,45 +16,21 @@ from wolfsgi.core.errors import WITH_STATUS
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.routing import get_endpoints
 from wolfsgi.wsgi.rendering import formats
+from wolfsgi.wsgi.rendering.embedded import (
+    Embedded, Section, add_to_url, as_id, embed)
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi.rendering.renderer import Renderer, renderer
 from wolfsgi.wsgi.response import Response
 
 
-logger = structlog.get_logger("wolfsgi.wsgi.composed")
+__all__ = ["ComposedPage", "SubPages"]
 
 
-# The first field of each form: its ids are its own.
-FIRST_IDS = count(step=1000)
+logger = structlog.get_logger("wolfsgi.composed")
+
 
 # What the opened view returns for the other methods is sent as it is.
 DISPLAYED = {"GET", "POST"}
-
-
-class ComposedLevel(NamedTuple):
-    """A composed page, and where the view is in it."""
-    page: "ComposedPage"
-    url: str
-    first_id: int
-
-
-class ComposedPath(tuple[ComposedLevel, ...]):
-    """The composed pages crossed to reach the view being called: a service.
-
-    The last level is that of the view.
-    """
-
-
-class Section(NamedTuple):
-    """What `ComposedPage.render` receives for each view."""
-    name: str
-    title: str
-    url: str
-    opened: bool
-    # None if the view is not displayed: there is only its link.
-    content: str | None
-    icon: str = ""
-    description: str = ""
 
 
 class SubPages(TypedRegistry):
@@ -114,8 +89,7 @@ class ComposedPage(ABC, APIView):
                     raise TypeError(
                         f"{component!r} needs @responds(formats.HTML) above "
                         "its other decorators.")
-            self.subpages.register(
-                types, name, first_id=next(FIRST_IDS), **metadata)(endpoints)
+            self.subpages.register(types, name, **metadata)(endpoints)
             return component
 
         return register_view
@@ -126,11 +100,12 @@ class ComposedPage(ABC, APIView):
             return request.query.as_bool(self.toggle, None)
 
     def get_url(self, request, name: str) -> str:
-        path = request.get(ComposedPath, default=())
-        start = f"{path[-1].url}&" if path else "?"
-        url = f"{start}{self.selector}={quote(name, safe='')}"
+        outer = request.get(Embedded, default=None)
+        url = add_to_url(outer.url if outer else "", self.selector, name)
         choice = self.get_choice(request)
-        return url if choice is None else f"{url}&{self.toggle}={int(choice)}"
+        if choice is None:
+            return url
+        return add_to_url(url, self.toggle, str(int(choice)))
 
     @responds(formats.HTML)
     @renderer
@@ -149,11 +124,12 @@ class ComposedPage(ABC, APIView):
     PATCH = DELETE = PUT
 
     def compose(self, request, method: str, context) -> str | Response:
-        for level in request.get(ComposedPath, default=()):
-            if level.page.selector == self.selector:
-                raise ValueError(
-                    f"{level.url}: this composed page needs another selector "
-                    f"than {self.selector!r}, used by the one that has it.")
+        outer = request.get(Embedded, default=None)
+        if outer and self.selector in parse_qs(
+                urlsplit(outer.url).query, keep_blank_values=True):
+            raise ValueError(
+                f"{outer.url}: this composed page needs another selector "
+                f"than {self.selector!r}, used by the one that has it.")
         # Only the resolvers with a context give one to the views.
         arguments = {} if context is None else {"context": context}
         found = self.subpages.match_grouped(request, self, context)
@@ -217,20 +193,11 @@ class ComposedPage(ABC, APIView):
             raise HTTPError(405, headers={"Allow": ", ".join(page)})
         if Renderer.find(func):
             arguments = {**arguments, "layout_name": None}
-        metadata = page.__metadata__
-        path = request.get(ComposedPath, default=ComposedPath())
-        level = ComposedLevel(
-            self, self.get_url(request, metadata.name),
-            metadata.data["first_id"])
-        request.services.register_local_value(
-            ComposedPath, ComposedPath((*path, level)))
-        try:
+        name = page.__metadata__.name
+        with embed(request, self.get_url(request, name), as_id(name)):
             if method not in DISPLAYED:
                 return func(request, **arguments)
             content = responds.raw(func, request, **arguments)
-        finally:
-            # Those of this page again.
-            request.services.register_local_value(ComposedPath, path)
         resources = responds.find(func).format.resources
         if resources and not isinstance(content, Response):
             needed = request.get(BoundResources, default=None)

@@ -4,9 +4,9 @@ import pytest
 from collections import Counter
 from html import escape
 from webtest import TestApp
+from wolfsgi.composed import ComposedPage
 from wolfsgi.form import Form, trigger
 from wolfsgi.wsgi import Application, Response
-from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.ui import UI
 
 

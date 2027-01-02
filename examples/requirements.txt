@@ -19,6 +19,7 @@ websockets
 -e ../wsgi
 -e ../asgi
 -e ../sql[asyncio]
+-e ../composed
 -e ../form
 -e ../jwt
 -e ../openapi

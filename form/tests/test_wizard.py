@@ -4,11 +4,11 @@ import pytest
 from html import escape
 from http_session.meta import Store
 from webtest import TestApp
+from wolfsgi.composed import ComposedPage
 from wolfsgi.form import TOTPCSRF, Form, trigger
 from wolfsgi.form.wizard import InvalidStep, Step, Wizard
 from wolfsgi.wsgi import Application, Response
 from wolfsgi.wsgi.middlewares import HTTPSession
-from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.ui import UI
 
 

@@ -2,6 +2,7 @@
 -e ./wsgi[test]
 -e ./asgi[test]
 -e ./sql[test]
+-e ./composed[test]
 -e ./form[test]
 -e ./jwt[test]
 -e ./openapi[test]

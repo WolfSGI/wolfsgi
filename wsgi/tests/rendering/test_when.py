@@ -1,4 +1,4 @@
-"""The same condition on a route, in a `ComposedPage` and on a slot."""
+"""The same condition on a route and on a slot."""
 from dataclasses import dataclass
 import pytest
 from authsources.identity import User
@@ -7,7 +7,6 @@ from webtest import TestApp
 from wolfsgi.core.decorators import ondemand
 from wolfsgi.wsgi import Application
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.composed import ComposedPage
 from wolfsgi.wsgi.rendering.templates import Templates
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.wsgi.request import Request
@@ -33,14 +32,6 @@ def list_cousers(request):
     return "[cousers]"
 
 
-class Profile(ComposedPage):
-
-    def render(self, request, sections, *, context=None):
-        return "".join(
-            f"{section.title}|{section.icon}|{section.description}\n"
-            for section in sections)
-
-
 def create_client(templates, condition, **environ):
     (templates / "menu.pt").write_text(
         '<p tal:content="structure slot:menu" />')
@@ -51,12 +42,6 @@ def create_client(templates, condition, **environ):
     requirements = {"request": condition}
 
     route("/cousers", requirements=requirements)(list_cousers)
-
-    profile = Profile(show_all=True)
-    profile.register(
-        ..., name="cousers", title="Co-users", icon="ph-users",
-        description="Yours", conditions=(condition,))(list_cousers)
-    route("/profile")(profile)
 
     @ui.slots.register(..., name="menu", conditions=(condition,))
     def menu(request, *, view, context, items):
@@ -84,16 +69,12 @@ def test_same_condition(tmp_path, options, status):
 
     client = create_client(tmp_path, condition, enabled="cousers")
     assert "[cousers]" in client.get("/cousers")
-    assert client.get("/profile").text == "Co-users|ph-users|Yours\n"
-    client.get("/profile?page=cousers", status=200)
     assert "[slot]" in client.get("/slot")
 
     for environ in ({}, {"enabled": "cousers", "REMOTE_USER": "couser"}):
         client = create_client(tmp_path, condition, **environ)
         client.get("/cousers", status=status)
-        assert client.get("/profile").text == ""
-        # The page doesn't have it: the `error` is for the routes.
-        client.get("/profile?page=cousers", status=404)
+        # The `error` is for the routes.
         assert "[slot]" not in client.get("/slot")
 
 
@@ -155,11 +136,8 @@ def test_user(tmp_path):
             tmp_path, When(is_ana), **({"REMOTE_USER": name} if name else {}))
         client.app.services.register_factory(User, find_user)
 
-        for url in ("/cousers", "/profile?page=cousers"):
-            client.get(url, status=status)
-            assert loaded == [name]
-            loaded.clear()
-        assert ("Co-users" in client.get("/profile")) is (status == 200)
+        client.get("/cousers", status=status)
+        assert loaded == [name]
         assert ("[slot]" in client.get("/slot")) is (status == 200)
 
         client.app.resolver.router.register("/open")(list_cousers)

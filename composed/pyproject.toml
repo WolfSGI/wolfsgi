@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wolfsgi.composed"
+version = "0.1"
+description = "Pages made of other views, for the sites of wolf."
+readme = "README.md"
+authors = [
+    {name = "Souheil Chelfouh", email = "trollfot@gmail.com"},
+]
+requires-python = ">=3.13"
+classifiers = ["License :: OSI Approved :: MIT License"]
+dependencies = [
+  "beartype",
+  "kettu >= 0.8",
+  "signature_registries >= 0.3",
+  "structlog",
+  "wolfsgi.core",
+  "wolfsgi.wsgi",
+]
+
+[project.urls]
+Repository = "https://github.com/WolfSGI/wolfsgi"
+Changelog = "https://github.com/WolfSGI/wolfsgi/blob/main/composed/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = [
+    'pytest',
+    'webtest'
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# `wolfsgi` is shared by several packages: it has no `__init__.py`.
+namespaces = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

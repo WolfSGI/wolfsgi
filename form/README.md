@@ -93,11 +93,34 @@ The layout is added after it: that is why `layout_name` is `None`.
 
 To have several forms in a page, or a page for each, register them in a
 `ComposedPage`: see
-[the rendering](../wsgi/docs/rendering.md#pages-made-of-other-views). Nothing changes
-in the forms.
+[`wolfsgi.composed`](../composed/README.md). Nothing changes in the forms.
 
 To protect the forms against cross-site request forgery, install `TOTPCSRF`: see
 [its documentation](src/wolfsgi/form/csrf.py).
+
+## A form in a slot
+
+A form that is in a slot is sent to its own route, and not to the page that is displayed.
+`embed` tells it where that is, and gives it its own ids:
+
+```python
+from wolfsgi.wsgi.rendering.embedded import embed
+
+
+app.resolver.router.register("/newsletter")(Newsletter)
+
+
+@ui.slots.register(..., name="newsletter")
+def newsletter(request, *, view, context, items):
+    if isinstance(view, Newsletter):
+        return ""  # It is already the page.
+    with embed(request, "/newsletter", "newsletter"):
+        return Newsletter().get_form(request).render()
+```
+
+**A form that is not valid is displayed on its own page**, here `/newsletter`, and not on
+the one it comes from. See
+[a view in a larger page](../wsgi/docs/rendering.md#a-view-in-a-larger-page).
 
 ## A form in several steps
 
@@ -144,8 +167,8 @@ app.resolver.router.register("/subscribe")(Subscription)
 ```
 
 - **`render` displays the page**: the menu and the form. It receives a section for each
-  step, as in a `ComposedPage`, so the same template can be used by both, with
-  `@renderer(template="...")`. Only the opened section has a `content`.
+  step, as in a [`ComposedPage`](../composed/README.md), so the same template can be used
+  by both, with `@renderer(template="...")`. Only the opened section has a `content`.
 - The buttons are `next`, `previous` and `save`. The values of a step are saved once
   they are valid. `previous` goes back even if they are not, without saving them.
 - **`validate` checks the values of all the steps together**, before `conclude`. An

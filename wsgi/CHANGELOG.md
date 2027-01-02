@@ -128,10 +128,10 @@ the resolvers and the parsers are in
 
 - `Application()` has a `RouteResolver` by default, as in `wolfsgi.asgi`. Give
   a `resolver` to choose another one, or to use a router that already exists.
-- `ComposedPage`, in `wolfsgi.wsgi.composed`, is a page made of other
-  views: one at a time, or all of them. A view that is not opened and refuses
-  the request, with a `HTTPError` or a `HTTPConstraintError`, is only a link: no
-  failure is logged. See [the rendering](docs/rendering.md#pages-made-of-other-views).
+- `embed` and the service `Embedded`, in `wolfsgi.wsgi.rendering.embedded`, tell a
+  view where it is in a larger page: its URL, and what makes its ids unique. See
+  [the rendering](docs/rendering.md#a-view-in-a-larger-page). The pages made of other
+  views are in their own package, [`wolfsgi.composed`](../composed/README.md).
 - `HTTPSession` warns when it has no `salt`: the HTTP sessions are lost at
   each restart.
 - `app.errors` has the answers of an application to the errors, by type:

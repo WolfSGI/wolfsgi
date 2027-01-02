@@ -8,11 +8,12 @@ from kettu.exceptions import HTTPError
 from prejudice import ConstraintError, HTTPConstraintError
 from structlog.testing import capture_logs
 from webtest import TestApp
+from wolfsgi.composed import ComposedPage
 from wolfsgi.core.resolvers import APIView
 from wolfsgi.core.resolvers.traject import TrajectResolver
 from wolfsgi.wsgi import Application, Request, Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.composed import ComposedPage, ComposedPath
+from wolfsgi.wsgi.rendering.embedded import Embedded
 from wolfsgi.wsgi.rendering.html import BoundResources
 from wolfsgi.wsgi.rendering.ui import UI
 from wolfsgi.wsgi.resources import ResourceManager
@@ -371,14 +372,14 @@ def test_the_same_page_in_several_places():
     assert links(client.get("/alone")) == ["?sub=first"]
 
 
-def test_composed_path():
+def test_embedded():
     """Each view has its own, even after the error of another one."""
     found = []
 
     @responds(formats.HTML)
     @renderer
     def show(request):
-        found.append([level.url for level in request.get(ComposedPath)])
+        found.append(request.get(Embedded))
         return ""
 
     @responds(formats.HTML)
@@ -393,7 +394,8 @@ def test_composed_path():
     inner.register(..., name="fail")(fail)
     inner.register(..., name="show", order=1)(show)
     page = create_routes(page=outer).get("/page")
-    assert found == [["?page=inner", "?page=inner&sub=show"], ["?page=last"]]
+    assert found == [
+        ("?page=inner&sub=show", "inner__show"), ("?page=last", "last")]
     assert links(page)[:2] == ["?page=inner", "?page=last"]
 
 

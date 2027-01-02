@@ -26,7 +26,6 @@ from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import quote
 import colander
 import deform
 from http_session import Session
@@ -35,7 +34,7 @@ from wolfsgi.core.abc.response import ResponseProtocol
 from wolfsgi.form import Form, trigger
 from wolfsgi.wsgi import Response
 from wolfsgi.wsgi.rendering import formats, renderer, responds
-from wolfsgi.wsgi.composed import ComposedPath, Section
+from wolfsgi.wsgi.rendering.embedded import Embedded, Section, add_to_url
 from wolfsgi.wsgi.rendering.renderer import Renderer
 
 
@@ -144,9 +143,8 @@ class Wizard(Form):
             request.services.register_local_value(Step, previous)
 
     def get_url(self, request, step: Step) -> str:
-        path = request.get(ComposedPath, default=())
-        start = f"{path[-1].url}&" if path else "?"
-        return f"{start}{self.selector}={quote(step.name, safe='')}"
+        outer = request.get(Embedded, default=None)
+        return add_to_url(outer.url if outer else "", self.selector, step.name)
 
     def get_schema(self, request, *, context=None) -> colander.Schema:
         return self.get_step(request, context=context).schema
@@ -283,5 +281,5 @@ class Wizard(Form):
     ) -> str:
         """The content of the page: the menu, and the form of the opened step.
 
-        It receives the same as `ComposedPage.render`.
+        It receives a `Section` for each step.
         """

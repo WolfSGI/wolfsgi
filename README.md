@@ -47,6 +47,7 @@ errors, the services.
 | [`wolfsgi.asgi`](asgi/README.md) | APIs on an ASGI server: async views and WebSockets, no page |
 | [`wolfsgi.core`](core/README.md) | what they share: the resolvers, the services, the errors. It is installed with them |
 | [`wolfsgi.sql`](sql/README.md) | a SQL session for each request, with SQLModel, sync or async |
+| [`wolfsgi.composed`](composed/README.md) | pages made of other views, such as tabs |
 | [`wolfsgi.form`](form/README.md) | forms, with deform |
 | [`wolfsgi.jwt`](jwt/README.md) | signed tokens |
 | [`wolfsgi.openapi`](openapi/README.md) | the types of an API, with pydantic: validation, and a description in OpenAPI |
